@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B0D10</color>
+    <color name="surface">#14171C</color>
+    <color name="surface2">#1E222A</color>
+    <color name="ink">#F2F4F8</color>
+    <color name="ink2">#B8C0CC</color>
+    <color name="ink3">#7A8494</color>
+    <color name="line">#272C35</color>
+    <color name="code_bg">#1A1E25</color>
+    <color name="danger">#F97066</color>
+    <color name="scrim">#99000000</color>
+    <color name="tier_fast">#2DD4BF</color>
+    <color name="tier_balanced">#6F8CFF</color>
+    <color name="tier_deep">#A78BFA</color>
+    <color name="accent_on">#0E1116</color>
+    <color name="accent_ink">#F2F4F8</color>
+    <color name="accent_cobalt">#6F8CFF</color>
+    <color name="accent_teal">#2DD4BF</color>
+    <color name="accent_violet">#A78BFA</color>
+    <color name="accent_amber">#FBBF24</color>
+    <color name="accent_rose">#FB7185</color>
+</resources>
