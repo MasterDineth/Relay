@@ -1,0 +1,554 @@
+package app.relay.chat.ui.composer
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Slideshow
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.relay.chat.core.chat.Skills
+import app.relay.chat.data.Att
+import app.relay.chat.ui.theme.BadgeDocx
+import app.relay.chat.ui.theme.BadgePdf
+import app.relay.chat.ui.theme.BadgePptx
+import app.relay.chat.ui.theme.BadgeXlsx
+import app.relay.chat.ui.theme.ComposerShape
+import app.relay.chat.ui.theme.Espresso100
+import app.relay.chat.ui.theme.Espresso200
+import app.relay.chat.ui.theme.Espresso400
+import app.relay.chat.ui.theme.Espresso500
+import app.relay.chat.ui.theme.Espresso700
+import app.relay.chat.ui.theme.Espresso900
+import app.relay.chat.ui.theme.Espresso950
+import app.relay.chat.ui.theme.Inter
+import app.relay.chat.ui.theme.PlusJakartaSans
+import app.relay.chat.ui.theme.StatusStop
+import app.relay.chat.ui.theme.StatusStreaming
+import app.relay.chat.ui.theme.SurfaceLowest
+
+/**
+ * Floating composer dock:
+ * - 32.dp rounded pill with SurfaceLowest fill, 1.dp Espresso200 border (2.dp Espresso400 when focused),
+ *   6.dp shadow, imePadding() and navigationBarsPadding().
+ * - Dismissible active attachment/skill chip row above the input field.
+ * - Rotating "+" button (45° when attachment sheet is open).
+ * - Multi-line auto-expanding text input.
+ * - Voice dictation button with animated 4-bar amber waveform while listening.
+ * - Circular Espresso900 Send button morphing into crimson StatusStop during streaming.
+ */
+@Composable
+fun FloatingComposerDock(
+    inputText: String,
+    onInputChange: (String) -> Unit,
+    onSend: (String) -> Unit,
+    onStop: () -> Unit,
+    isGenerating: Boolean,
+    modifier: Modifier = Modifier,
+    activeSkills: Set<String> = emptySet(),
+    onRemoveSkill: (String) -> Unit = {},
+    pendingAttachments: List<Att> = emptyList(),
+    onRemoveAttachment: (Att) -> Unit = {},
+    isAttachmentSheetOpen: Boolean = false,
+    onToggleAttachmentSheet: () -> Unit = {},
+    isRecordingVoice: Boolean = false,
+    onVoiceClick: () -> Unit = {}
+) {
+    var isFocused by remember { mutableStateOf(false) }
+
+    val borderWidth by animateDpAsState(
+        targetValue = if (isFocused) 2.dp else 1.dp,
+        label = "ComposerBorderWidth"
+    )
+    val borderColor = if (isFocused) Espresso400 else Espresso200
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .navigationBarsPadding()
+            .imePadding()
+            .shadow(
+                elevation = 6.dp,
+                shape = ComposerShape,
+                ambientColor = Espresso950.copy(alpha = 0.08f),
+                spotColor = Espresso950.copy(alpha = 0.12f)
+            ),
+        shape = ComposerShape,
+        color = SurfaceLowest,
+        border = BorderStroke(borderWidth, borderColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            // Dismissible active attachment/skill chip row above the input field
+            if (activeSkills.isNotEmpty() || pendingAttachments.isNotEmpty()) {
+                ActiveContextChipsRow(
+                    skills = activeSkills,
+                    attachments = pendingAttachments,
+                    onRemoveSkill = onRemoveSkill,
+                    onRemoveAttachment = onRemoveAttachment,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp, top = 2.dp)
+                )
+            }
+
+            // Input Dock Controls
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                // Rotating + Button (45° when attachment sheet is open)
+                val plusRotation by animateFloatAsState(
+                    targetValue = if (isAttachmentSheetOpen) 45f else 0f,
+                    animationSpec = tween(durationMillis = 200),
+                    label = "PlusRotation"
+                )
+
+                IconButton(
+                    onClick = onToggleAttachmentSheet,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .graphicsLayer { rotationZ = plusRotation }
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = if (isAttachmentSheetOpen) "Close attachment sheet" else "Add attachment or skill",
+                        tint = Espresso700,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                // Multi-line auto-expanding text input
+                BasicTextField(
+                    value = inputText,
+                    onValueChange = onInputChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 6.dp, vertical = 10.dp)
+                        .onFocusChanged { isFocused = it.isFocused },
+                    textStyle = TextStyle(
+                        fontFamily = Inter,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        color = Espresso950
+                    ),
+                    maxLines = 5,
+                    cursorBrush = SolidColor(Espresso500),
+                    decorationBox = { innerTextField ->
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            if (inputText.isEmpty()) {
+                                Text(
+                                    text = "Ask anything or message Relay...",
+                                    fontFamily = Inter,
+                                    fontSize = 15.sp,
+                                    color = Espresso400
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+
+                // Voice Dictation Button & Send/Stop Button
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(bottom = 2.dp, end = 2.dp)
+                ) {
+                    // Voice dictation button with animated 4-bar amber waveform while listening
+                    VoiceDictationButton(
+                        isRecording = isRecordingVoice,
+                        onClick = onVoiceClick
+                    )
+
+                    // Send button morphing into crimson StatusStop button during generation
+                    SendStopButton(
+                        isGenerating = isGenerating,
+                        canSend = inputText.isNotBlank() || pendingAttachments.isNotEmpty(),
+                        onSend = { onSend(inputText) },
+                        onStop = onStop
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dismissible active chips row showing pending attachments and selected skills.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ActiveContextChipsRow(
+    skills: Set<String>,
+    attachments: List<Att>,
+    onRemoveSkill: (String) -> Unit,
+    onRemoveAttachment: (Att) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        // Active Skills
+        for (skillId in skills) {
+            val skill = Skills.byId(skillId)
+            val (icon, label) = when (skillId) {
+                Skills.WORD -> Pair(Icons.Rounded.Description, "Create Word Document")
+                Skills.SLIDES -> Pair(Icons.Rounded.Slideshow, "Create Presentation")
+                Skills.PDF -> Pair(Icons.Rounded.PictureAsPdf, "Create PDF")
+                Skills.SHEETS -> Pair(Icons.Rounded.TableChart, "Create Spreadsheet")
+                Skills.FILES -> Pair(Icons.Rounded.Folder, "Create Files")
+                else -> Pair(Icons.Rounded.Description, skill?.name ?: skillId)
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = Espresso100,
+                border = BorderStroke(1.dp, Espresso200)
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = Espresso700,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = label,
+                        fontFamily = PlusJakartaSans,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Espresso900
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .clickable { onRemoveSkill(skillId) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Remove skill",
+                            tint = Espresso400,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Pending Attachments
+        for (att in attachments) {
+            Surface(
+                shape = CircleShape,
+                color = Espresso100,
+                border = BorderStroke(1.dp, Espresso200)
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = if (att.isImage) Icons.Rounded.Image else Icons.Rounded.AttachFile,
+                        contentDescription = null,
+                        tint = Espresso700,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = att.name,
+                        fontFamily = PlusJakartaSans,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Espresso900,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .clickable { onRemoveAttachment(att) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Remove attachment",
+                            tint = Espresso400,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Voice dictation button with an animated 4-bar amber waveform while listening.
+ */
+@Composable
+private fun VoiceDictationButton(
+    isRecording: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (isRecording) {
+        val infiniteTransition = rememberInfiniteTransition(label = "VoiceWaveform")
+
+        val bar1Height by infiniteTransition.animateFloat(
+            initialValue = 4f,
+            targetValue = 16f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "WaveBar1"
+        )
+        val bar2Height by infiniteTransition.animateFloat(
+            initialValue = 14f,
+            targetValue = 5f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "WaveBar2"
+        )
+        val bar3Height by infiniteTransition.animateFloat(
+            initialValue = 6f,
+            targetValue = 18f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "WaveBar3"
+        )
+        val bar4Height by infiniteTransition.animateFloat(
+            initialValue = 12f,
+            targetValue = 4f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "WaveBar4"
+        )
+
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = Color(0xFFFEF3C7),
+            modifier = modifier.size(40.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(2.5.dp)
+                        .height(bar1Height.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(StatusStreaming)
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Box(
+                    modifier = Modifier
+                        .width(2.5.dp)
+                        .height(bar2Height.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(StatusStreaming)
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Box(
+                    modifier = Modifier
+                        .width(2.5.dp)
+                        .height(bar3Height.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(StatusStreaming)
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Box(
+                    modifier = Modifier
+                        .width(2.5.dp)
+                        .height(bar4Height.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(StatusStreaming)
+                )
+            }
+        }
+    } else {
+        IconButton(
+            onClick = onClick,
+            modifier = modifier.size(40.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Mic,
+                contentDescription = "Voice dictation",
+                tint = Espresso700,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Circular Espresso900 Send button that morphs into a crimson StatusStop button during streaming.
+ */
+@Composable
+private fun SendStopButton(
+    isGenerating: Boolean,
+    canSend: Boolean,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (isGenerating) {
+        val infiniteTransition = rememberInfiniteTransition(label = "StopPingAnim")
+        val pingScale by infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.45f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "StopPingScale"
+        )
+        val pingAlpha by infiniteTransition.animateFloat(
+            initialValue = 0.6f,
+            targetValue = 0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "StopPingAlpha"
+        )
+
+        Box(
+            modifier = modifier.size(40.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            // Pulsing ping halo
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = pingScale
+                        scaleY = pingScale
+                        alpha = pingAlpha
+                    }
+                    .background(StatusStop, CircleShape)
+            )
+
+            // Crimson stop button with white square
+            Surface(
+                onClick = onStop,
+                shape = CircleShape,
+                color = StatusStop,
+                shadowElevation = 1.dp,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(11.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White)
+                    )
+                }
+            }
+        }
+    } else {
+        Surface(
+            onClick = onSend,
+            enabled = canSend,
+            shape = CircleShape,
+            color = if (canSend) Espresso900 else Espresso900.copy(alpha = 0.35f),
+            shadowElevation = if (canSend) 1.dp else 0.dp,
+            modifier = modifier.size(40.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowUpward,
+                    contentDescription = "Send message",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}

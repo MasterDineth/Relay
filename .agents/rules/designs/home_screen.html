@@ -1,0 +1,1182 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>MasterWork - Active Chat</title>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Plus Jakarta Sans, Inter, JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<!-- FontAwesome Icons -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "espresso": {
+              50: '#fbf8f5',
+              100: '#f5efe8',
+              200: '#ebdcd0',
+              300: '#dbc0ad',
+              400: '#b88e72',
+              500: '#94664a',
+              600: '#6d4c41',
+              700: '#5d4037',
+              800: '#4e342e',
+              900: '#3e2723',
+              950: '#231512'
+            },
+            "primary": "#53352b",
+            "primary-container": "#6d4c41",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#ebbeb0",
+            "secondary": "#75584d",
+            "secondary-container": "#fed7ca",
+            "on-secondary-container": "#795c51",
+            "surface": "#fef7ff",
+            "surface-dim": "#dfd7e3",
+            "surface-bright": "#fef7ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f9f1fd",
+            "surface-container": "#f3ebf7",
+            "surface-container-high": "#ede6f1",
+            "surface-container-highest": "#e7e0eb",
+            "surface-variant": "#e7e0eb",
+            "on-surface": "#1d1a22",
+            "on-surface-variant": "#504440",
+            "outline": "#827470",
+            "outline-variant": "#d4c3be"
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            body: ['"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            'warm-sm': '0 2px 8px -2px rgba(62, 39, 35, 0.08)',
+            'warm-md': '0 8px 24px -4px rgba(62, 39, 35, 0.12)',
+            'warm-lg': '0 16px 36px -6px rgba(62, 39, 35, 0.16)',
+            'glow-amber': '0 0 16px rgba(217, 119, 6, 0.35)',
+            'glow-stop': '0 0 12px rgba(220, 38, 38, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      background-color: #fbf8f5;
+      color: #3e2723;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #ebdcd0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b88e72;
+    }
+
+    /* Pulse wave for mic */
+    @keyframes pulseWave {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .wave-bar {
+      animation: pulseWave 1s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+
+    /* Streaming Blinking Cursor Animation */
+    @keyframes cursorBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .streaming-caret {
+      display: inline-block;
+      width: 7px;
+      height: 1.15em;
+      vertical-align: -2px;
+      background-color: #94664a;
+      border-radius: 2px;
+      margin-left: 3px;
+      animation: cursorBlink 0.8s infinite ease-in-out;
+      box-shadow: 0 0 8px rgba(184, 142, 114, 0.7);
+    }
+
+    @keyframes shimmerAnim {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .thinking-shimmer {
+      background: linear-gradient(90deg, rgba(245, 238, 230, 0.45) 0%, rgba(219, 192, 173, 0.5) 50%, rgba(245, 238, 230, 0.45) 100%);
+      background-size: 200% 100%;
+      animation: shimmerAnim 2.2s infinite ease-in-out;
+    }
+  </style>
+<meta content="web_dashboard" name="shell-type"></head>
+<body class="h-screen w-screen overflow-hidden flex flex-col antialiased selection:bg-espresso-200 selection:text-espresso-950">
+<!-- BEGIN: MainHeader -->
+<header class="h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 z-20 bg-[#fbf8f5]/95 backdrop-blur-md transition-colors relative">
+<!-- Left: Circular Tonal Menu Button -->
+<div class="flex items-center">
+<button aria-label="Open Navigation Menu" class="w-11 h-11 rounded-full bg-espresso-100 hover:bg-espresso-200/80 active:scale-95 transition-all flex items-center justify-center text-espresso-900 border border-espresso-200/80 shadow-warm-sm focus:outline-none" id="btn-open-sidebar" type="button">
+<i class="fa-solid fa-bars text-base"></i>
+</button>
+</div>
+<!-- Center: Centered Model Selector Dropdown Pill with ambient dot indicator -->
+<div class="absolute left-1/2 -translate-x-1/2 flex items-center justify-center">
+<button aria-label="Select AI Model" class="group inline-flex items-center gap-2 px-4 py-2 rounded-full bg-espresso-100 hover:bg-espresso-200/80 text-espresso-900 transition-colors text-sm font-medium border border-espresso-200/80 shadow-warm-sm active:scale-98" id="btn-model-selector" type="button">
+<span class="font-semibold text-espresso-950 text-sm tracking-tight" id="active-model-name">Auto · Balanced</span>
+<i class="fa-solid fa-chevron-down text-xs text-espresso-500 group-hover:text-espresso-800 transition-transform group-hover:translate-y-0.5"></i>
+</button>
+</div>
+<!-- Right: Replay Stream Pill & Circular Tonal New Chat Button -->
+<div class="flex items-center gap-2">
+
+<button aria-label="Create new chat" class="w-11 h-11 rounded-full bg-espresso-100 hover:bg-espresso-200/80 active:scale-95 transition-all flex items-center justify-center text-espresso-900 border border-espresso-200/80 shadow-warm-sm focus:outline-none" id="btn-new-chat-top" title="New conversation" type="button">
+<i class="fa-regular fa-pen-to-square text-base"></i>
+</button>
+</div>
+</header>
+<!-- END: MainHeader -->
+<!-- BEGIN: ChatWorkspace -->
+<main class="flex-1 relative overflow-hidden flex flex-col"><div class="flex flex-col w-full h-full relative overflow-y-auto overflow-x-hidden selection:bg-secondary-container selection:text-on-secondary-container">
+<!-- Ambient Living Light Gradients (Internal subtle depth, no global pinning) -->
+<div class="pointer-events-none absolute top-12 left-1/2 -translate-x-1/2 w-[680px] h-[340px] bg-gradient-to-b from-secondary-container/40 via-surface-container/20 to-transparent blur-3xl -z-10 rounded-full"></div>
+<div class="pointer-events-none absolute top-40 right-10 w-72 h-72 bg-tertiary-fixed/20 blur-3xl -z-10 rounded-full"></div>
+<!-- Main Content Container with max reading constraint -->
+<div class="w-full max-w-4xl mx-auto px-4 sm:px-6 md:px-8 pt-6 sm:pt-10 pb-36 flex flex-col items-center justify-start flex-1 min-h-0">
+<!-- Hero Emblem / Tactile Gradient Orb -->
+<div class="relative mb-6 sm:mb-8 group cursor-default">
+<div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-primary via-primary-container to-tertiary-container p-1 shadow-warm-md transition-transform duration-500 hover:scale-105 flex items-center justify-center relative">
+<!-- Living Pulse Halo -->
+<div class="absolute -inset-2 rounded-full bg-gradient-to-tr from-secondary-container via-surface-tint/20 to-transparent blur-md opacity-60 animate-pulse"></div>
+<!-- Inner Core -->
+<div class="w-full h-full rounded-full bg-surface-container-lowest flex items-center justify-center relative overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-br from-surface-container-low via-surface-container-high/40 to-surface-container-lowest"></div>
+<svg class="w-10 h-10 sm:w-12 sm:h-12 text-primary relative z-10 transition-transform duration-700 group-hover:rotate-12" fill="none" viewBox="0 0 48 48">
+<path d="M24 4C12.9543 4 4 12.9543 4 24C4 35.0457 12.9543 44 24 44C35.0457 44 44 35.0457 44 24C44 12.9543 35.0457 4 24 4Z" fill="currentColor" fill-opacity="0.08"></path>
+<path d="M16 25.5C16 20.8056 19.8056 17 24.5 17C29.1944 17 33 20.8056 33 25.5C33 30.1944 29.1944 34 24.5 34C19.8056 34 16 30.1944 16 25.5Z" fill="currentColor" fill-opacity="0.22"></path>
+<circle class="text-primary" cx="24" cy="24" fill="currentColor" r="5"></circle>
+<path d="M24 10V14M24 34V38M10 24H14M34 24H38" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"></path>
+</svg>
+</div>
+</div>
+<!-- Subtle Dynamic Status Bead -->
+<span class="absolute bottom-1 right-1 flex h-4 w-4">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary-fixed opacity-75"></span>
+<span class="relative inline-flex rounded-full h-4 w-4 bg-primary text-on-primary items-center justify-center shadow-warm-sm">
+<i class="fa-solid fa-sparkles text-[7px]"></i>
+</span>
+</span>
+</div>
+<!-- Expressive Typography Cluster -->
+<div class="text-center space-y-2.5 max-w-2xl px-2 mb-8 sm:mb-10">
+
+<h1 class="font-display-md text-display-md sm:font-display-lg sm:text-display-lg text-on-surface tracking-tight leading-tight">
+        Good afternoon, <span class="text-primary font-display-md sm:font-display-lg">Alex</span>
+</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl mx-auto leading-relaxed">
+        What masterpiece are we crafting today? MasterWork adapts its reasoning depth seamlessly across all models.
+      </p>
+</div>
+<!-- Quick Action Prompt Starters (Material 3 Expressive Tonal Pills) -->
+<div class="w-full max-w-3xl flex flex-col items-center gap-3">
+<div class="w-full flex items-center justify-between px-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Suggested Exploration</span>
+<span class="font-reasoning-text text-reasoning-text text-outline flex items-center gap-1">
+<i class="fa-solid fa-arrow-turn-down text-[10px]"></i> Tap to compose
+        </span>
+</div>
+<div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="prompt-starters-grid">
+<!-- Starter 1: Technical Explainer -->
+<button class="group text-left p-4 rounded-3xl bg-surface-container-lowest hover:bg-surface-container-high transition-all duration-200 shadow-warm-sm hover:shadow-warm-md flex items-start gap-3.5 active:scale-[0.99] border-0" onclick="injectPrompt('Explain how HTTPS and TLS 1.3 cryptographic handshakes work in simple, visual terms')" type="button">
+<div class="w-9 h-9 rounded-2xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-warm-sm">
+<span class="material-symbols-outlined text-lg">shield_lock</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="font-title-md text-title-md text-on-surface font-semibold truncate group-hover:text-primary transition-colors">Explain how HTTPS works</div>
+<div class="font-body-md text-body-md text-on-surface-variant line-clamp-1 mt-0.5">TLS 1.3 protocol handshakes, certificates &amp; ciphers</div>
+</div>
+<i class="fa-solid fa-arrow-up-right-from-square text-xs text-outline group-hover:text-primary transition-colors mt-1"></i>
+</button>
+<!-- Starter 2: Presentation Deck -->
+<button class="group text-left p-4 rounded-3xl bg-surface-container-lowest hover:bg-surface-container-high transition-all duration-200 shadow-warm-sm hover:shadow-warm-md flex items-start gap-3.5 active:scale-[0.99] border-0" onclick="injectPrompt('Draft an outline and slide-by-slide copy for a 6-slide presentation deck on enterprise renewable energy adoption')" type="button">
+<div class="w-9 h-9 rounded-2xl bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-warm-sm">
+<span class="material-symbols-outlined text-lg">slideshow</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="font-title-md text-title-md text-on-surface font-semibold truncate group-hover:text-primary transition-colors">Make a 6-slide deck</div>
+<div class="font-body-md text-body-md text-on-surface-variant line-clamp-1 mt-0.5">Renewable energy economics, ROI &amp; ESG targets</div>
+</div>
+<i class="fa-solid fa-arrow-up-right-from-square text-xs text-outline group-hover:text-primary transition-colors mt-1"></i>
+</button>
+<!-- Starter 3: Code Synthesis -->
+<button class="group text-left p-4 rounded-3xl bg-surface-container-lowest hover:bg-surface-container-high transition-all duration-200 shadow-warm-sm hover:shadow-warm-md flex items-start gap-3.5 active:scale-[0.99] border-0" onclick="injectPrompt('Write a production-grade Python function that merges two sorted lists in O(n) time with comprehensive doctests and edge case handling')" type="button">
+<div class="w-9 h-9 rounded-2xl bg-surface-container-high text-primary flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-warm-sm">
+<span class="material-symbols-outlined text-lg">terminal</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="font-title-md text-title-md text-on-surface font-semibold truncate group-hover:text-primary transition-colors">Merge two sorted lists in Python</div>
+<div class="font-body-md text-body-md text-on-surface-variant line-clamp-1 mt-0.5">O(n) runtime complexity with doctests</div>
+</div>
+<i class="fa-solid fa-arrow-up-right-from-square text-xs text-outline group-hover:text-primary transition-colors mt-1"></i>
+</button>
+<!-- Starter 4: Architecture Document -->
+<button class="group text-left p-4 rounded-3xl bg-surface-container-lowest hover:bg-surface-container-high transition-all duration-200 shadow-warm-sm hover:shadow-warm-md flex items-start gap-3.5 active:scale-[0.99] border-0" onclick="injectPrompt('Draft a comprehensive AI system architecture specification document for high-throughput WebSocket message relays')" type="button">
+<div class="w-9 h-9 rounded-2xl bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-warm-sm">
+<span class="material-symbols-outlined text-lg">architecture</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="font-title-md text-title-md text-on-surface font-semibold truncate group-hover:text-primary transition-colors">AI system architecture &amp; spec</div>
+<div class="font-body-md text-body-md text-on-surface-variant line-clamp-1 mt-0.5">Distributed multi-tenant shard topology</div>
+</div>
+<i class="fa-solid fa-arrow-up-right-from-square text-xs text-outline group-hover:text-primary transition-colors mt-1"></i>
+</button>
+</div>
+<!-- Additional Horizontal Pill Row -->
+<div class="w-full flex items-center justify-center flex-wrap gap-2 pt-2">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-lg text-label-lg shadow-warm-sm" onclick="injectPrompt('Analyze Q3 token usage, compute efficiency and model spend trends')" type="button">
+<span class="material-symbols-outlined text-base text-tertiary">query_stats</span>
+<span>Analyze Q3 token metrics</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-lg text-label-lg shadow-warm-sm" onclick="injectPrompt('Refactor this React hook to optimize re-renders using useSyncExternalStore')" type="button">
+<span class="material-symbols-outlined text-base text-primary">code_blocks</span>
+<span>Optimize React hooks</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-lg text-label-lg shadow-warm-sm" onclick="selectSkill('Word Document', 'fa-regular fa-file-word text-primary')" type="button">
+<span class="material-symbols-outlined text-base text-secondary">description</span>
+<span>Create Word Doc</span>
+</button>
+</div>
+</div>
+<!-- Compute Health & Shard Status Capsule (Bespoke Material Card) -->
+
+<!-- Hidden dynamic chat container to receive prompted turns without page reload -->
+<div class="w-full max-w-3xl flex flex-col space-y-4 mt-6" id="messages-container"></div>
+</div>
+<!-- Floating Scroll-to-bottom Pill helper -->
+<button class="fixed bottom-28 right-6 z-20 w-10 h-10 rounded-full bg-surface-container-highest text-on-surface shadow-warm-md flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 hover:scale-105 active:scale-95" id="btn-scroll-bottom" title="Scroll to bottom" type="button">
+<i class="fa-solid fa-chevron-down text-sm"></i>
+</button>
+</div>
+<script>
+  function injectPrompt(text) {
+    const chatInput = document.getElementById('chat-input');
+    if (!chatInput) return;
+    chatInput.value = text;
+    chatInput.style.height = 'auto';
+    chatInput.style.height = (chatInput.scrollHeight) + 'px';
+    chatInput.focus();
+    const btnSend = document.getElementById('btn-send');
+    if (btnSend) {
+      btnSend.classList.remove('opacity-50');
+    }
+    if (typeof showToast === 'function') {
+      showToast('Prompt populated in composer');
+    }
+  }
+</script></main>
+<!-- END: ChatWorkspace -->
+<!-- BEGIN: FloatingInputDock with Rebuilt Attachment Popover/Sheet -->
+<div class="fixed bottom-0 inset-x-0 p-3 sm:p-5 pointer-events-none z-30">
+<div class="max-w-3xl mx-auto pointer-events-auto">
+<!-- EXACT REBUILT ATTACHMENT POPUP / SHEET -->
+<div class="mb-3 bg-[#fdfbf9]/95 backdrop-blur-xl border border-espresso-200/90 rounded-[2rem] p-4 shadow-warm-lg transition-all animate-in fade-in slide-in-from-bottom-3 hidden" id="attachment-menu">
+<!-- Top standard options -->
+<div class="space-y-1 mb-4">
+<button class="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl hover:bg-espresso-100/70 text-espresso-900 transition-colors text-left font-medium text-sm" onclick="selectAttachment('Camera photo')" type="button">
+<div class="w-9 h-9 rounded-xl bg-espresso-100 flex items-center justify-center text-espresso-800">
+<i class="fa-solid fa-camera"></i>
+</div>
+<span>Take a photo</span>
+</button>
+<button class="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl hover:bg-espresso-100/70 text-espresso-900 transition-colors text-left font-medium text-sm" onclick="selectAttachment('Photos')" type="button">
+<div class="w-9 h-9 rounded-xl bg-espresso-100 flex items-center justify-center text-espresso-800">
+<i class="fa-regular fa-image"></i>
+</div>
+<span>Choose photos</span>
+</button>
+<button class="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl hover:bg-espresso-100/70 text-espresso-900 transition-colors text-left font-medium text-sm" onclick="selectAttachment('File attachment')" type="button">
+<div class="w-9 h-9 rounded-xl bg-espresso-100 flex items-center justify-center text-espresso-800">
+<i class="fa-solid fa-paperclip"></i>
+</div>
+<div class="flex-1">
+<div>Attach a file</div>
+<div class="text-[11px] text-espresso-400 font-normal">PDF, Word, slides, sheets, text</div>
+</div>
+</button>
+</div>
+<!-- CREATE A FILE section -->
+<div class="pt-3 border-t border-espresso-100">
+<div class="text-[11px] font-bold text-espresso-400 uppercase tracking-wider px-2 mb-2.5">Create a file</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-espresso-100/80 hover:bg-espresso-200/80 text-espresso-900 text-xs font-semibold transition-all active:scale-95" onclick="selectSkill('Word Document', 'fa-regular fa-file-word text-blue-600')" type="button">
+<i class="fa-regular fa-file-word text-blue-600 text-sm"></i>
+<span>Word</span>
+</button>
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-espresso-100/80 hover:bg-espresso-200/80 text-espresso-900 text-xs font-semibold transition-all active:scale-95" onclick="selectSkill('Presentation Slides', 'fa-regular fa-file-powerpoint text-amber-600')" type="button">
+<i class="fa-regular fa-file-powerpoint text-amber-600 text-sm"></i>
+<span>Slides</span>
+</button>
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-espresso-100/80 hover:bg-espresso-200/80 text-espresso-900 text-xs font-semibold transition-all active:scale-95" onclick="selectSkill('PDF Document', 'fa-regular fa-file-pdf text-red-600')" type="button">
+<i class="fa-regular fa-file-pdf text-red-600 text-sm"></i>
+<span>PDF</span>
+</button>
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-espresso-100/80 hover:bg-espresso-200/80 text-espresso-900 text-xs font-semibold transition-all active:scale-95" onclick="selectSkill('Spreadsheet', 'fa-regular fa-file-excel text-emerald-600')" type="button">
+<i class="fa-regular fa-file-excel text-emerald-600 text-sm"></i>
+<span>Sheets</span>
+</button>
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-espresso-100/80 hover:bg-espresso-200/80 text-espresso-900 text-xs font-semibold transition-all active:scale-95" onclick="selectSkill('Files Bundle', 'fa-regular fa-folder text-espresso-600')" type="button">
+<i class="fa-regular fa-folder text-espresso-600 text-sm"></i>
+<span>Files</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Zero-outline Floating Input Surface Box -->
+<div class="bg-white/95 backdrop-blur-md border border-espresso-200/90 rounded-[2.2rem] shadow-warm-lg p-2.5 sm:p-3 transition-all focus-within:ring-2 focus-within:ring-espresso-400">
+<!-- Active Context/Skill Pill Header -->
+<div class="flex items-center gap-2 mb-1 px-2.5 hidden" id="active-tag-dock">
+<div class="inline-flex items-center gap-2 text-xs bg-espresso-100 text-espresso-900 px-3 py-1 rounded-full font-medium">
+<span id="active-tag-text">📎 File attachment</span>
+<button class="hover:text-red-700 ml-0.5 text-espresso-400" onclick="clearInputTag()" title="Remove context" type="button">
+<i class="fa-solid fa-xmark text-xs"></i>
+</button>
+</div>
+</div>
+<div class="flex items-end gap-2">
+<!-- Plus / Attachment Button -->
+<button aria-label="Add attachment" class="w-10 h-10 rounded-full flex items-center justify-center text-espresso-700 hover:bg-espresso-100 transition-all shrink-0 active:scale-95" id="btn-toggle-attachments" type="button">
+<i class="fa-solid fa-plus text-base transition-transform duration-200" id="plus-icon"></i>
+</button>
+<!-- Dynamic Textarea -->
+<div class="flex-1 min-w-0">
+<textarea class="w-full bg-transparent border-0 focus:ring-0 p-2 text-sm sm:text-base text-espresso-950 placeholder-espresso-400 resize-none max-h-36 overflow-y-auto leading-relaxed" id="chat-input" placeholder="Ask anything or message MasterWork..." rows="1"></textarea>
+</div>
+<!-- Voice / Send Actions -->
+<div class="flex items-center gap-1.5 shrink-0 mb-0.5">
+<!-- Voice Input Button (with recording waveform animation) -->
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-espresso-700 hover:bg-espresso-100 transition-colors relative" id="btn-voice" title="Voice dictation" type="button">
+<i class="fa-solid fa-microphone text-base" id="mic-icon"></i>
+<div class="absolute inset-0 items-center justify-center gap-0.5 hidden" id="voice-waves">
+<span class="w-1 bg-amber-600 rounded-full wave-bar"></span>
+<span class="w-1 bg-amber-600 rounded-full wave-bar"></span>
+<span class="w-1 bg-amber-600 rounded-full wave-bar"></span>
+<span class="w-1 bg-amber-600 rounded-full wave-bar"></span>
+</div>
+</button>
+<!-- Primary Send Button morphs to Stop during generation -->
+<button aria-label="Send message" class="relative w-10 h-10 rounded-full text-white flex items-center justify-center shadow-warm-sm transition-all duration-200 active:scale-95 disabled:opacity-50 bg-espresso-900 hover:bg-espresso-800" id="btn-send" title="Send message" type="button">
+<i class="fa-solid fa-arrow-up text-sm transition-transform duration-200" id="icon-send"></i>
+<div class="items-center justify-center hidden" id="icon-stop-wrapper">
+<span class="w-3.5 h-3.5 bg-white rounded-sm"></span>
+<span class="absolute -inset-1 rounded-full border-2 border-red-500/60 animate-ping"></span>
+</div>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- END: FloatingInputDock -->
+<!-- BEGIN: ResponsiveSideDrawer (SCREEN_8 / SCREEN_10 Matching Specification) -->
+<div class="fixed inset-0 bg-espresso-950/40 backdrop-blur-sm z-40 transition-opacity duration-300 hidden" id="sidebar-backdrop"></div>
+<aside class="fixed top-0 bottom-0 left-0 w-full md:w-1/2 lg:w-1/3 bg-[#fdfbf9] border-r border-espresso-200/90 z-50 transform transition-transform duration-300 ease-in-out flex flex-col shadow-warm-lg -translate-x-full" id="sidebar">
+<!-- Header -->
+<div class="p-4 sm:p-5 border-b border-espresso-100 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-xl bg-espresso-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">M</span>
+<div>
+<span class="font-bold text-espresso-950 text-base tracking-tight">Relay</span>
+
+</div>
+</div>
+<button aria-label="Close sidebar" class="w-8 h-8 rounded-full flex items-center justify-center text-espresso-500 hover:text-espresso-900 hover:bg-espresso-100 transition-colors" id="btn-close-sidebar" type="button">
+<i class="fa-solid fa-xmark text-sm"></i>
+</button>
+</div>
+<!-- User Profile Card: Alex Rivera -->
+<div class="p-4 border-b border-espresso-100 bg-[#fbf8f5]/60">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-full bg-gradient-to-tr from-espresso-700 to-amber-700 text-white flex items-center justify-center font-bold text-sm ring-2 ring-espresso-200 shadow-sm">
+            AR
+          </div>
+<div>
+<div class="text-sm font-bold text-espresso-950">Alex Rivera</div>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="text-[11px] text-espresso-500">alex@rivera.design</span>
+<span class="px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-900 text-[10px] font-semibold uppercase">Pro</span>
+</div>
+</div>
+</div>
+<button class="text-espresso-400 hover:text-espresso-800 p-2 rounded-xl hover:bg-espresso-100 transition-colors" title="Manage Account" type="button">
+<i class="fa-solid fa-ellipsis-vertical text-sm"></i>
+</button>
+</div>
+</div>
+<!-- Unified Section Counters (Chats 14, Projects 6, Files 38) -->
+<!-- Prominent "New chat" primary pill button -->
+<div class="p-4 pb-2">
+<button class="w-full py-3 px-4 rounded-full bg-espresso-900 hover:bg-espresso-800 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-warm-sm hover:shadow-warm-md active:scale-98 transition-all" id="btn-drawer-new-chat" type="button">
+<i class="fa-solid fa-plus text-xs"></i>
+<span>New chat</span>
+</button>
+</div>
+<!-- Search Chats Input Bar -->
+<div class="px-4 py-2">
+<div class="relative">
+<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso-400 text-xs"></i>
+<input class="w-full pl-9 pr-3 py-2 bg-espresso-100/70 hover:bg-espresso-100 focus:bg-white text-xs text-espresso-950 rounded-2xl border-0 focus:ring-2 focus:ring-espresso-400 placeholder-espresso-400 transition-all" placeholder="Search chats..." type="search">
+</div>
+</div>
+<!-- Recents List Grouped by TODAY and YESTERDAY -->
+<div class="flex-1 overflow-y-auto px-3 py-2 space-y-1">
+<div class="text-[11px] font-bold text-espresso-400 uppercase tracking-wider px-3 mb-1.5 mt-2">Today</div>
+<button class="w-full text-left px-3.5 py-2.5 rounded-2xl bg-espresso-100 text-espresso-950 text-sm font-semibold flex items-center justify-between group transition-colors" type="button">
+<div class="flex items-center gap-2.5 truncate">
+<i class="fa-regular fa-message text-xs text-espresso-600"></i>
+<span class="truncate">OmniChat Proposal &amp; Metrics</span>
+</div>
+<span class="text-[10px] text-espresso-500 font-normal">Active</span>
+</button>
+<button class="w-full text-left px-3.5 py-2.5 rounded-2xl hover:bg-espresso-50 text-espresso-700 text-sm flex items-center justify-between group transition-colors" type="button">
+<div class="flex items-center gap-2.5 truncate">
+<i class="fa-regular fa-message text-xs text-espresso-400"></i>
+<span class="truncate">Distributed shard indexing plan</span>
+</div>
+<span class="text-[10px] text-espresso-400 font-normal">2h ago</span>
+</button>
+<div class="text-[11px] font-bold text-espresso-400 uppercase tracking-wider px-3 mb-1.5 mt-5">Yesterday</div>
+<button class="w-full text-left px-3.5 py-2.5 rounded-2xl hover:bg-espresso-50 text-espresso-700 text-sm flex items-center justify-between group transition-colors" type="button">
+<div class="flex items-center gap-2.5 truncate">
+<i class="fa-regular fa-message text-xs text-espresso-400"></i>
+<span class="truncate">Pricing Page Tailwind Redesign</span>
+</div>
+<span class="text-[10px] text-espresso-400 font-normal">1d ago</span>
+</button>
+<button class="w-full text-left px-3.5 py-2.5 rounded-2xl hover:bg-espresso-50 text-espresso-700 text-sm flex items-center justify-between group transition-colors" type="button">
+<div class="flex items-center gap-2.5 truncate">
+<i class="fa-regular fa-message text-xs text-espresso-400"></i>
+<span class="truncate">Next.js middleware auth session</span>
+</div>
+<span class="text-[10px] text-espresso-400 font-normal">1d ago</span>
+</button>
+<button class="w-full text-left px-3.5 py-2.5 rounded-2xl hover:bg-espresso-50 text-espresso-700 text-sm flex items-center justify-between group transition-colors" type="button">
+<div class="flex items-center gap-2.5 truncate">
+<i class="fa-regular fa-message text-xs text-espresso-400"></i>
+<span class="truncate">Postgres pgvector benchmarks</span>
+</div>
+<span class="text-[10px] text-espresso-400 font-normal">1d ago</span>
+</button>
+</div>
+<!-- Drawer Bottom Area: Quota Indicator ("5 requests today") & Settings button -->
+<div class="p-4 border-t border-espresso-100 bg-white/70 space-y-3">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-2 text-xs font-semibold text-espresso-700">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span>5 requests today</span>
+</div>
+<span class="text-[11px] text-espresso-400 font-mono">Pro Uncapped</span>
+</div>
+<button class="w-full py-2.5 px-3 rounded-2xl hover:bg-espresso-100/70 text-espresso-800 text-xs font-semibold flex items-center justify-center gap-2 border border-espresso-200/80 transition-colors" onclick="showToast('Opening Workspace Settings...')" type="button">
+<i class="fa-solid fa-gear text-espresso-500"></i>
+<span>Settings &amp; Preferences</span>
+</button>
+</div>
+</aside>
+<!-- END: ResponsiveSideDrawer -->
+<!-- BEGIN: Rebuilt Model Selection Modal / Popup (Auto vs Manual) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso-950/40 backdrop-blur-sm animate-in fade-in duration-200 hidden" id="model-modal">
+<div class="bg-white rounded-[2rem] max-w-md w-full shadow-warm-lg border border-espresso-200 overflow-hidden transform scale-95 transition-all">
+<!-- Modal Header -->
+<div class="px-5 py-4 border-b border-espresso-100 flex items-center justify-between">
+<h3 class="font-bold text-espresso-950 text-lg">Model</h3>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-espresso-400 hover:text-espresso-800 hover:bg-espresso-100 transition-colors" id="btn-close-model-modal" type="button">
+<i class="fa-solid fa-xmark text-sm"></i>
+</button>
+</div>
+<!-- Segmented Toggle: Auto vs Manual -->
+<div class="p-4 pb-2">
+<div class="p-1 bg-espresso-100/80 rounded-2xl flex items-center gap-1">
+<button class="flex-1 py-1.5 text-xs font-bold rounded-xl transition-all shadow-sm bg-white text-espresso-950" id="tab-auto-btn" onclick="switchModelTab('auto')" type="button">
+            Auto
+          </button>
+<button class="flex-1 py-1.5 text-xs font-semibold rounded-xl transition-all text-espresso-600 hover:text-espresso-900" id="tab-manual-btn" onclick="switchModelTab('manual')" type="button">
+            Manual
+          </button>
+</div>
+</div>
+<!-- TAB 1: AUTO CONTENT -->
+<div class="p-5 pt-2 space-y-4 max-h-[75vh] overflow-y-auto" id="tab-auto-content">
+<p class="text-xs text-espresso-600 leading-relaxed">
+          MasterWork picks the best model for each message based on reasoning complexity, latency, and token context.
+        </p>
+<!-- PREFER selector pills -->
+<div>
+<label class="text-[11px] font-bold text-espresso-400 uppercase tracking-wider block mb-2">Prefer</label>
+<div class="grid grid-cols-3 gap-2">
+<button class="prefer-pill py-2 px-3 rounded-2xl border border-espresso-200 hover:border-espresso-300 text-xs font-medium text-espresso-800 text-center transition-all" onclick="selectPrefer(this, 'Speed')" type="button">
+              Speed
+            </button>
+<button class="prefer-pill py-2 px-3 rounded-2xl border-2 border-espresso-900 bg-espresso-50 text-xs font-bold text-espresso-950 text-center transition-all" onclick="selectPrefer(this, 'Balanced')" type="button">
+              Balanced
+            </button>
+<button class="prefer-pill py-2 px-3 rounded-2xl border border-espresso-200 hover:border-espresso-300 text-xs font-medium text-espresso-800 text-center transition-all" onclick="selectPrefer(this, 'Quality')" type="button">
+              Quality
+            </button>
+</div>
+</div>
+<!-- Toggle Switch 1: Step up when needed -->
+<div class="flex items-center justify-between pt-2">
+<div>
+<div class="text-sm font-semibold text-espresso-950">Step up when needed</div>
+<div class="text-xs text-espresso-500">Upgrade to heavy reasoning for difficult prompts</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="toggle-step-up" type="checkbox">
+<div class="w-11 h-6 bg-espresso-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-espresso-900"></div>
+</label>
+</div>
+<!-- Toggle Switch 2: Allow paid models -->
+<div class="flex items-center justify-between pt-1">
+<div>
+<div class="text-sm font-semibold text-espresso-950">Allow paid models</div>
+<div class="text-xs text-espresso-500">Route to frontier models when accuracy is critical</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="toggle-allow-paid" type="checkbox">
+<div class="w-11 h-6 bg-espresso-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-espresso-900"></div>
+</label>
+</div>
+<!-- Apply Button -->
+<button class="w-full mt-3 py-2.5 rounded-full bg-espresso-900 hover:bg-espresso-800 text-white font-semibold text-xs tracking-wide transition-all shadow-warm-sm" onclick="applyAutoModel()" type="button">
+          Apply Auto Routing
+        </button>
+</div>
+<!-- TAB 2: MANUAL CONTENT -->
+<div class="p-4 pt-1 space-y-3 max-h-[75vh] overflow-y-auto hidden" id="tab-manual-content">
+<!-- Search Models Bar -->
+<div class="relative">
+<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso-400 text-xs"></i>
+<input class="w-full pl-9 pr-3 py-2 bg-espresso-100/70 hover:bg-espresso-100 focus:bg-white text-xs text-espresso-950 rounded-2xl border-0 focus:ring-2 focus:ring-espresso-400 placeholder-espresso-400 transition-all" id="model-search-input" oninput="filterModels(this.value)" placeholder="Search models..." type="search">
+</div>
+<!-- Filter Chips: Vision, Reasoning, Starred -->
+<div class="flex items-center gap-1.5 pb-1 overflow-x-auto">
+<button class="model-filter-chip px-3 py-1 rounded-full text-[11px] font-semibold bg-espresso-900 text-white shrink-0" onclick="applyModelFilter('all', this)" type="button">All</button>
+<button class="model-filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-espresso-100 text-espresso-700 hover:bg-espresso-200 shrink-0" onclick="applyModelFilter('vision', this)" type="button">Vision</button>
+<button class="model-filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-espresso-100 text-espresso-700 hover:bg-espresso-200 shrink-0" onclick="applyModelFilter('reasoning', this)" type="button">Reasoning</button>
+<button class="model-filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-espresso-100 text-espresso-700 hover:bg-espresso-200 shrink-0" onclick="applyModelFilter('starred', this)" type="button">⭐ Starred</button>
+</div>
+<!-- Model List -->
+<div class="space-y-2 pt-1" id="models-list">
+<!-- Nemotron 3 Ultra -->
+<div class="model-item p-3 rounded-2xl border border-espresso-200/80 hover:border-espresso-400 hover:bg-espresso-50/50 transition-all flex items-center justify-between cursor-pointer" data-category="reasoning" data-name="Nemotron 3 Ultra" onclick="selectManualModel('Nemotron 3 Ultra', 'Deep Reasoning')">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+<div>
+<div class="text-xs font-bold text-espresso-950 flex items-center gap-1.5">
+<span>Nemotron 3 Ultra</span>
+<span class="text-[9px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-mono">Ultra</span>
+</div>
+<div class="text-[11px] text-espresso-500">Multi-agent logic &amp; math</div>
+</div>
+</div>
+<button class="star-btn text-amber-400 p-1 hover:scale-110 transition-transform" onclick="toggleStar(event, this)" type="button">
+<i class="fa-solid fa-star text-xs"></i>
+</button>
+</div>
+<!-- Gemma 4 31B -->
+<div class="model-item p-3 rounded-2xl border border-espresso-200/80 hover:border-espresso-400 hover:bg-espresso-50/50 transition-all flex items-center justify-between cursor-pointer" data-category="vision" data-name="Gemma 4 31B" onclick="selectManualModel('Gemma 4 31B', 'Fast Vision')">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+<div>
+<div class="text-xs font-bold text-espresso-950 flex items-center gap-1.5">
+<span>Gemma 4 31B</span>
+<span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-mono">Vision</span>
+</div>
+<div class="text-[11px] text-espresso-500">Fast visual understanding &amp; code</div>
+</div>
+</div>
+<button class="star-btn text-espresso-300 hover:text-amber-400 p-1 hover:scale-110 transition-transform" onclick="toggleStar(event, this)" type="button">
+<i class="fa-regular fa-star text-xs"></i>
+</button>
+</div>
+<!-- Lyria 3 Pro Preview -->
+<div class="model-item p-3 rounded-2xl border border-espresso-200/80 hover:border-espresso-400 hover:bg-espresso-50/50 transition-all flex items-center justify-between cursor-pointer" data-category="reasoning" data-name="Lyria 3 Pro Preview" onclick="selectManualModel('Lyria 3 Pro', 'Preview')">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+<div>
+<div class="text-xs font-bold text-espresso-950 flex items-center gap-1.5">
+<span>Lyria 3 Pro Preview</span>
+<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-mono">Preview</span>
+</div>
+<div class="text-[11px] text-espresso-500">Balanced high-fidelity output</div>
+</div>
+</div>
+<button class="star-btn text-espresso-300 hover:text-amber-400 p-1 hover:scale-110 transition-transform" onclick="toggleStar(event, this)" type="button">
+<i class="fa-regular fa-star text-xs"></i>
+</button>
+</div>
+<!-- Nemotron 3 Nano Omni -->
+<div class="model-item p-3 rounded-2xl border border-espresso-200/80 hover:border-espresso-400 hover:bg-espresso-50/50 transition-all flex items-center justify-between cursor-pointer" data-category="vision" data-name="Nemotron 3 Nano Omni" onclick="selectManualModel('Nemotron Nano', 'Omni')">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+<div>
+<div class="text-xs font-bold text-espresso-950 flex items-center gap-1.5">
+<span>Nemotron 3 Nano Omni</span>
+<span class="text-[9px] px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 font-mono">Omni</span>
+</div>
+<div class="text-[11px] text-espresso-500">Realtime multimodal voice/stream</div>
+</div>
+</div>
+<button class="star-btn text-espresso-300 hover:text-amber-400 p-1 hover:scale-110 transition-transform" onclick="toggleStar(event, this)" type="button">
+<i class="fa-regular fa-star text-xs"></i>
+</button>
+</div>
+<!-- Claude 3.7 Sonnet -->
+<div class="model-item p-3 rounded-2xl border border-espresso-200/80 hover:border-espresso-400 hover:bg-espresso-50/50 transition-all flex items-center justify-between cursor-pointer" data-category="reasoning" data-name="Claude 3.7 Sonnet" onclick="selectManualModel('Claude 3.7 Sonnet', 'Extreme')">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+<div>
+<div class="text-xs font-bold text-espresso-950 flex items-center gap-1.5">
+<span>Claude 3.7 Sonnet</span>
+<span class="text-[9px] px-1.5 py-0.2 rounded bg-orange-100 text-orange-800 font-mono">Hybrid</span>
+</div>
+<div class="text-[11px] text-espresso-500">Extended reasoning chain &amp; coding</div>
+</div>
+</div>
+<button class="star-btn text-amber-400 p-1 hover:scale-110 transition-transform" onclick="toggleStar(event, this)" type="button">
+<i class="fa-solid fa-star text-xs"></i>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- END: ModelSelectionModal -->
+<!-- BEGIN: ToastNotifications -->
+<div class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-espresso-950 text-white text-xs px-4 py-2.5 rounded-full shadow-warm-lg pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2 opacity-0" id="toast">
+<i class="fa-solid fa-circle-check text-emerald-400"></i>
+<span id="toast-message">Voice transcription inserted</span>
+</div>
+<!-- END: ToastNotifications -->
+<!-- BEGIN: AppScripts -->
+<script>
+    // Core references
+    const chatInput = document.getElementById('chat-input');
+    const btnSend = document.getElementById('btn-send');
+    const iconSend = document.getElementById('icon-send');
+    const iconStopWrapper = document.getElementById('icon-stop-wrapper');
+    const messagesContainer = document.getElementById('messages-container');
+    const btnScrollBottom = document.getElementById('btn-scroll-bottom');
+    const thoughtToggleBtn = document.querySelector('[data-purpose="toggle-thinking"]');
+    const thoughtContent = document.getElementById('thought-content');
+    const thoughtChevron = document.getElementById('thought-chevron');
+
+    // Sidebar
+    const sidebar = document.getElementById('sidebar');
+    const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+    const btnOpenSidebar = document.getElementById('btn-open-sidebar');
+    const btnCloseSidebar = document.getElementById('btn-close-sidebar');
+
+    // Model modal & selection
+    const modelModal = document.getElementById('model-modal');
+    const btnModelSelector = document.getElementById('btn-model-selector');
+    const btnCloseModelModal = document.getElementById('btn-close-model-modal');
+    const activeModelName = document.getElementById('active-model-name');
+    const headerPingDot = document.getElementById('header-ping-dot');
+    const headerStatusDot = document.getElementById('header-status-dot');
+
+    // Attachment
+    const btnToggleAttachments = document.getElementById('btn-toggle-attachments');
+    const attachmentMenu = document.getElementById('attachment-menu');
+    const plusIcon = document.getElementById('plus-icon');
+    const activeTagDock = document.getElementById('active-tag-dock');
+    const activeTagText = document.getElementById('active-tag-text');
+
+    // Voice
+    const btnVoice = document.getElementById('btn-voice');
+    const micIcon = document.getElementById('mic-icon');
+    const voiceWaves = document.getElementById('voice-waves');
+
+    // Streaming state
+    let isStreamingActive = false;
+    let streamInterval = null;
+    let tokenCountInterval = null;
+    let currentAutoPreference = 'Balanced';
+
+    // Stream thought toggle
+    const streamThoughtChevron = document.getElementById('stream-thought-chevron');
+    const streamThoughtBody = document.getElementById('stream-thought-body');
+    const btnToggleStreamThought = document.getElementById('btn-toggle-stream-thought');
+    if (btnToggleStreamThought) {
+      btnToggleStreamThought.addEventListener('click', () => {
+        streamThoughtBody.classList.toggle('hidden');
+        streamThoughtChevron.classList.toggle('rotate-180');
+      });
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-message');
+      toastText.innerText = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    // Auto-grow textarea
+    chatInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = (this.scrollHeight) + 'px';
+      if (this.value.trim().length > 0 && !isStreamingActive) {
+        btnSend.classList.remove('opacity-50');
+      }
+    });
+
+    function escapeHtml(unsafe) {
+      return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function setGeneratingState(generating) {
+      isStreamingActive = generating;
+      if (generating) {
+        iconSend.classList.add('hidden');
+        iconStopWrapper.classList.remove('hidden');
+        iconStopWrapper.classList.add('flex');
+        btnSend.classList.remove('bg-espresso-900', 'hover:bg-espresso-800');
+        btnSend.classList.add('bg-red-700', 'hover:bg-red-800', 'shadow-glow-stop');
+        btnSend.title = "Stop streaming response";
+      } else {
+        iconSend.classList.remove('hidden');
+        iconStopWrapper.classList.add('hidden');
+        iconStopWrapper.classList.remove('flex');
+        btnSend.classList.add('bg-espresso-900', 'hover:bg-espresso-800');
+        btnSend.classList.remove('bg-red-700', 'hover:bg-red-800', 'shadow-glow-stop');
+        btnSend.title = "Send message";
+      }
+    }
+
+    function stopStreaming() {
+      if (streamInterval) clearInterval(streamInterval);
+      if (tokenCountInterval) clearInterval(tokenCountInterval);
+      setGeneratingState(false);
+      showToast('Response generation stopped');
+      const activeCarets = document.querySelectorAll('.streaming-caret');
+      activeCarets.forEach(c => c.remove());
+    }
+
+    function startStreamingTokens(targetElement, fullText, callback) {
+      const tokens = fullText.split(/(\s+)/);
+      let currentIdx = 0;
+      targetElement.innerHTML = '';
+
+      const caret = document.createElement('span');
+      caret.className = 'streaming-caret';
+      targetElement.parentNode.appendChild(caret);
+
+      setGeneratingState(true);
+
+      streamInterval = setInterval(() => {
+        if (currentIdx < tokens.length) {
+          targetElement.innerHTML += tokens[currentIdx];
+          currentIdx++;
+          messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: 'smooth' });
+        } else {
+          clearInterval(streamInterval);
+          streamInterval = null;
+          caret.remove();
+          setGeneratingState(false);
+          if (callback) callback();
+        }
+      }, 42);
+    }
+
+    function handleSend() {
+      if (isStreamingActive) {
+        stopStreaming();
+        return;
+      }
+
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      const userTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'flex justify-end';
+      userBubble.setAttribute('data-purpose', 'user-message');
+      userBubble.innerHTML = `
+        <div class="max-w-[85%] sm:max-w-[70%]">
+          <div class="bg-espresso-900 text-[#fbf8f5] px-5 py-3 rounded-3xl rounded-br-sm shadow-warm-sm text-base leading-relaxed">
+            ${escapeHtml(text)}
+          </div>
+          <div class="text-[11px] text-espresso-400 font-mono text-right mt-1.5 mr-2">${userTime}</div>
+        </div>
+      `;
+      messagesContainer.appendChild(userBubble);
+
+      chatInput.value = '';
+      chatInput.style.height = 'auto';
+      clearInputTag();
+      attachmentMenu.classList.add('hidden');
+      plusIcon.classList.remove('rotate-45');
+
+      messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: 'smooth' });
+
+      setTimeout(() => {
+        simulateStreamingAssistant(text);
+      }, 350);
+    }
+
+    function simulateStreamingAssistant(promptText) {
+      const activeModel = activeModelName.innerText || 'Flint 2.0 High';
+      const container = document.createElement('div');
+      container.className = 'flex flex-col space-y-3 pt-2';
+      container.setAttribute('data-purpose', 'assistant-message');
+
+      const uniqueId = 'stream_' + Date.now();
+
+      container.innerHTML = `
+        <div class="flex items-center gap-2.5 text-xs text-espresso-700 font-medium">
+          <span class="relative flex h-3 w-3">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-amber-600 shadow-glow-amber"></span>
+          </span>
+          <span class="font-semibold text-espresso-900">${activeModel}</span>
+          <span class="text-espresso-400">·</span>
+          <span class="text-amber-700 font-medium text-[11px] flex items-center gap-1">
+            <i class="fa-solid fa-bolt text-[10px] animate-pulse"></i>
+            <span>Streaming tokens...</span>
+          </span>
+        </div>
+
+        <div class="border border-amber-200/80 bg-amber-50/30 rounded-2xl overflow-hidden shadow-warm-sm transition-all duration-300">
+          <div class="w-full px-4 py-2 flex items-center justify-between text-left thinking-shimmer">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-brain text-amber-700 text-xs animate-pulse"></i>
+              <span class="text-xs font-semibold text-amber-900">Reasoning Chain</span>
+              <span class="px-2 py-0.5 text-[10px] font-mono rounded-full bg-amber-100 text-amber-900 border border-amber-300/40" id="${uniqueId}-counter">
+                48 tokens
+              </span>
+            </div>
+            <span class="text-[10px] font-mono text-amber-800">synthesizing...</span>
+          </div>
+        </div>
+
+        <div class="text-espresso-950 text-base leading-relaxed pl-1 relative">
+          <span id="${uniqueId}-text"></span>
+        </div>
+
+        <div class="flex items-center gap-1 pl-1 text-espresso-500 text-xs opacity-0 transition-opacity duration-300" id="${uniqueId}-actions">
+          <button type="button" class="btn-copy p-2 rounded-lg hover:bg-espresso-100 hover:text-espresso-900 transition-colors" title="Copy response">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+          <button type="button" class="btn-tts p-2 rounded-lg hover:bg-espresso-100 hover:text-espresso-900 transition-colors" title="Read aloud">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+          <button type="button" class="btn-thumbs-up p-2 rounded-lg hover:bg-espresso-100 hover:text-emerald-700 transition-colors" title="Helpful">
+            <i class="fa-regular fa-thumbs-up"></i>
+          </button>
+          <span class="text-[11px] font-mono text-espresso-400 ml-2">1.8 s · 174 tokens</span>
+        </div>
+      `;
+
+      messagesContainer.appendChild(container);
+      messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: 'smooth' });
+
+      const sampleResponse = `I have parsed "${escapeHtml(promptText)}". Configuring the execution pipeline with streaming WebSockets and resilient state caching. Everything is ready for immediate deployment.`;
+
+      let count = 48;
+      const counterEl = document.getElementById(`${uniqueId}-counter`);
+      tokenCountInterval = setInterval(() => {
+        count += Math.floor(Math.random() * 6) + 2;
+        if (counterEl) counterEl.innerText = `${count} tokens`;
+      }, 120);
+
+      const targetTextEl = document.getElementById(`${uniqueId}-text`);
+      startStreamingTokens(targetTextEl, sampleResponse, () => {
+        clearInterval(tokenCountInterval);
+        const actionsEl = document.getElementById(`${uniqueId}-actions`);
+        if (actionsEl) {
+          actionsEl.classList.remove('opacity-0');
+          actionsEl.classList.add('opacity-100');
+        }
+        attachQuickActionListeners();
+      });
+    }
+
+    // Replay Streaming Demo Button
+    const btnDemoReplay = document.getElementById('btn-demo-replay');
+    if (btnDemoReplay) {
+      btnDemoReplay.addEventListener('click', () => {
+        if (isStreamingActive) {
+          stopStreaming();
+        }
+        const demoStreamTarget = document.getElementById('streaming-text-target');
+        const tokenBadge = document.getElementById('streaming-token-badge');
+        const demoText = "Certainly! I have initiated the deep architecture breakdown for your distributed indexing pipeline. Every query is partitioned across multi-tenant shards with guaranteed zero-copy parsing and continuous event streaming telemetry.";
+        
+        let tokenNum = 12;
+        if (tokenCountInterval) clearInterval(tokenCountInterval);
+        tokenCountInterval = setInterval(() => {
+          tokenNum += 4;
+          if (tokenBadge) tokenBadge.innerText = `${tokenNum} tokens`;
+        }, 90);
+
+        startStreamingTokens(demoStreamTarget, demoText, () => {
+          if (tokenCountInterval) clearInterval(tokenCountInterval);
+          if (tokenBadge) tokenBadge.innerText = "242 tokens";
+          showToast('Stream demo replayed successfully!');
+        });
+      });
+    }
+
+    btnSend.addEventListener('click', handleSend);
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    if (thoughtToggleBtn) {
+      thoughtToggleBtn.addEventListener('click', () => {
+        thoughtContent.classList.toggle('hidden');
+        thoughtChevron.classList.toggle('rotate-180');
+      });
+    }
+
+    // Sidebar Drawer
+    function openSidebar() {
+      sidebar.classList.remove('-translate-x-full');
+      sidebarBackdrop.classList.remove('hidden');
+    }
+    function closeSidebar() {
+      sidebar.classList.add('-translate-x-full');
+      sidebarBackdrop.classList.add('hidden');
+    }
+    btnOpenSidebar.addEventListener('click', openSidebar);
+    btnCloseSidebar.addEventListener('click', closeSidebar);
+    sidebarBackdrop.addEventListener('click', closeSidebar);
+
+    // Model Selector Modal
+    btnModelSelector.addEventListener('click', () => {
+      modelModal.classList.remove('hidden');
+    });
+    btnCloseModelModal.addEventListener('click', () => {
+      modelModal.classList.add('hidden');
+    });
+    modelModal.addEventListener('click', (e) => {
+      if (e.target === modelModal) modelModal.classList.add('hidden');
+    });
+
+    // Model Tabs: Auto vs Manual
+    function switchModelTab(tab) {
+      const autoBtn = document.getElementById('tab-auto-btn');
+      const manualBtn = document.getElementById('tab-manual-btn');
+      const autoContent = document.getElementById('tab-auto-content');
+      const manualContent = document.getElementById('tab-manual-content');
+
+      if (tab === 'auto') {
+        autoBtn.className = "flex-1 py-1.5 text-xs font-bold rounded-xl transition-all shadow-sm bg-white text-espresso-950";
+        manualBtn.className = "flex-1 py-1.5 text-xs font-semibold rounded-xl transition-all text-espresso-600 hover:text-espresso-900";
+        autoContent.classList.remove('hidden');
+        manualContent.classList.add('hidden');
+      } else {
+        manualBtn.className = "flex-1 py-1.5 text-xs font-bold rounded-xl transition-all shadow-sm bg-white text-espresso-950";
+        autoBtn.className = "flex-1 py-1.5 text-xs font-semibold rounded-xl transition-all text-espresso-600 hover:text-espresso-900";
+        manualContent.classList.remove('hidden');
+        autoContent.classList.add('hidden');
+      }
+    }
+
+    function selectPrefer(buttonEl, pref) {
+      document.querySelectorAll('.prefer-pill').forEach(btn => {
+        btn.className = "prefer-pill py-2 px-3 rounded-2xl border border-espresso-200 hover:border-espresso-300 text-xs font-medium text-espresso-800 text-center transition-all";
+      });
+      buttonEl.className = "prefer-pill py-2 px-3 rounded-2xl border-2 border-espresso-900 bg-espresso-50 text-xs font-bold text-espresso-950 text-center transition-all";
+      currentAutoPreference = pref;
+    }
+
+    function applyAutoModel() {
+      activeModelName.innerText = `Auto · ${currentAutoPreference}`;
+      headerPingDot.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+      headerStatusDot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500";
+      modelModal.classList.add('hidden');
+      showToast(`Routing set to Auto (${currentAutoPreference})`);
+    }
+
+    function selectManualModel(modelName, badge) {
+      activeModelName.innerText = modelName;
+      headerPingDot.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+      headerStatusDot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500";
+      modelModal.classList.add('hidden');
+      showToast(`Model set to ${modelName} (${badge})`);
+    }
+
+    // Filter Models
+    function applyModelFilter(filter, btn) {
+      document.querySelectorAll('.model-filter-chip').forEach(c => {
+        c.className = "model-filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-espresso-100 text-espresso-700 hover:bg-espresso-200 shrink-0";
+      });
+      btn.className = "model-filter-chip px-3 py-1 rounded-full text-[11px] font-semibold bg-espresso-900 text-white shrink-0";
+
+      const items = document.querySelectorAll('.model-item');
+      items.forEach(item => {
+        if (filter === 'all') {
+          item.classList.remove('hidden');
+        } else if (filter === 'starred') {
+          const isStarred = item.querySelector('.star-btn i').classList.contains('fa-solid');
+          item.classList.toggle('hidden', !isStarred);
+        } else {
+          item.classList.toggle('hidden', item.dataset.category !== filter);
+        }
+      });
+    }
+
+    function filterModels(query) {
+      const q = query.toLowerCase();
+      document.querySelectorAll('.model-item').forEach(item => {
+        const name = (item.dataset.name || '').toLowerCase();
+        item.classList.toggle('hidden', !name.includes(q));
+      });
+    }
+
+    function toggleStar(event, btn) {
+      event.stopPropagation();
+      const icon = btn.querySelector('i');
+      if (icon.classList.contains('fa-solid')) {
+        icon.classList.remove('fa-solid', 'text-amber-400');
+        icon.classList.add('fa-regular', 'text-espresso-300');
+        showToast('Removed from starred models');
+      } else {
+        icon.classList.remove('fa-regular', 'text-espresso-300');
+        icon.classList.add('fa-solid', 'text-amber-400');
+        showToast('Added to starred models');
+      }
+    }
+
+    // Attachment Toggle & Selection
+    btnToggleAttachments.addEventListener('click', () => {
+      const isClosed = attachmentMenu.classList.contains('hidden');
+      if (isClosed) {
+        attachmentMenu.classList.remove('hidden');
+        plusIcon.classList.add('rotate-45');
+      } else {
+        attachmentMenu.classList.add('hidden');
+        plusIcon.classList.remove('rotate-45');
+      }
+    });
+
+    function selectAttachment(label) {
+      activeTagText.innerHTML = `📎 ${label}`;
+      activeTagDock.classList.remove('hidden');
+      attachmentMenu.classList.add('hidden');
+      plusIcon.classList.remove('rotate-45');
+      showToast(`Attached ${label}`);
+    }
+
+    function selectSkill(skillName, iconClass) {
+      activeTagText.innerHTML = `<i class="${iconClass}"></i> Create ${skillName}`;
+      activeTagDock.classList.remove('hidden');
+      attachmentMenu.classList.add('hidden');
+      plusIcon.classList.remove('rotate-45');
+      showToast(`Selected skill: Create ${skillName}`);
+      chatInput.placeholder = `Describe the ${skillName.toLowerCase()} you want to create...`;
+      chatInput.focus();
+    }
+
+    function clearInputTag() {
+      activeTagDock.classList.add('hidden');
+      chatInput.placeholder = "Ask anything or message MasterWork...";
+    }
+
+    // Voice Simulation
+    let isRecording = false;
+    btnVoice.addEventListener('click', () => {
+      isRecording = !isRecording;
+      if (isRecording) {
+        micIcon.classList.add('hidden');
+        voiceWaves.classList.remove('hidden');
+        voiceWaves.classList.add('flex');
+        btnVoice.classList.add('bg-amber-100', 'text-amber-800');
+        showToast('Listening... Speak now.');
+      } else {
+        micIcon.classList.remove('hidden');
+        voiceWaves.classList.add('hidden');
+        voiceWaves.classList.remove('flex');
+        btnVoice.classList.remove('bg-amber-100', 'text-amber-800');
+        chatInput.value += ' Generate document metrics overview.';
+        chatInput.focus();
+        showToast('Voice transcription inserted');
+      }
+    });
+
+    // Scroll to bottom helper
+    messagesContainer.addEventListener('scroll', () => {
+      const scrollDiff = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight;
+      if (scrollDiff > 120) {
+        btnScrollBottom.classList.remove('opacity-0', 'pointer-events-none');
+        btnScrollBottom.classList.add('opacity-100');
+      } else {
+        btnScrollBottom.classList.remove('opacity-100');
+        btnScrollBottom.classList.add('opacity-0', 'pointer-events-none');
+      }
+    });
+    btnScrollBottom.addEventListener('click', () => {
+      messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: 'smooth' });
+    });
+
+    function attachQuickActionListeners() {
+      document.querySelectorAll('.btn-copy').forEach(btn => {
+        btn.onclick = () => showToast('Copied to clipboard!');
+      });
+      document.querySelectorAll('.btn-tts').forEach(btn => {
+        btn.onclick = () => showToast('Playing voice synthesis...');
+      });
+      document.querySelectorAll('.btn-thumbs-up').forEach(btn => {
+        btn.onclick = () => showToast('Feedback recorded. Thank you!');
+      });
+    }
+    attachQuickActionListeners();
+
+    // New chat handlers
+    document.getElementById('btn-new-chat-top').addEventListener('click', () => {
+      showToast('New conversation initialized');
+    });
+    document.getElementById('btn-drawer-new-chat').addEventListener('click', () => {
+      closeSidebar();
+      showToast('New conversation initialized');
+    });
+  </script>
+<!-- END: AppScripts -->
+
+
+</body></html>
