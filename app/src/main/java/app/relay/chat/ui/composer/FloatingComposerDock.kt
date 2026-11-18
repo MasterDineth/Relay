@@ -80,6 +80,8 @@ import app.relay.chat.ui.theme.SecondaryContainer
 import app.relay.chat.ui.theme.StatusStop
 import app.relay.chat.ui.theme.StatusStreaming
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.softGlass
+import dev.chrisbanes.haze.HazeState
 import kotlin.math.roundToInt
 
 /**
@@ -106,7 +108,8 @@ fun FloatingComposerDock(
     onToggleAttachmentSheet: () -> Unit = {},
     isRecordingVoice: Boolean = false,
     onVoiceClick: () -> Unit = {},
-    onFocusChanged: (Boolean) -> Unit = {}
+    onFocusChanged: (Boolean) -> Unit = {},
+    hazeState: HazeState? = null
 ) {
     val focusManager = LocalFocusManager.current
     var isFocused by remember { mutableStateOf(false) }
@@ -132,14 +135,20 @@ fun FloatingComposerDock(
         label = "ComposerCornerRadius"
     )
 
-    val containerColor by animateColorAsState(
+    val glassTint by animateColorAsState(
         targetValue = if (isExpanded) {
-            SurfaceLowest.copy(alpha = 0.90f)
+            SurfaceLowest.copy(alpha = 0.72f)
         } else {
-            Espresso100.copy(alpha = 0.82f)
+            Espresso100.copy(alpha = 0.62f)
         },
         animationSpec = tween(durationMillis = 200),
-        label = "ComposerContainerColor"
+        label = "ComposerGlassTint"
+    )
+
+    val glassBlurRadius by animateDpAsState(
+        targetValue = if (isExpanded) 28.dp else 24.dp,
+        animationSpec = tween(durationMillis = 200),
+        label = "ComposerGlassBlur"
     )
 
     val plusRotation by animateFloatAsState(
@@ -148,12 +157,21 @@ fun FloatingComposerDock(
         label = "PlusRotation"
     )
 
+    val dockShape = RoundedCornerShape(cornerRadius)
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(cornerRadius),
-        color = containerColor,
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .softGlass(
+                hazeState = hazeState,
+                shape = dockShape,
+                tint = glassTint,
+                fallbackColor = if (isExpanded) SurfaceLowest.copy(alpha = 0.94f) else Espresso100.copy(alpha = 0.92f),
+                blurRadius = glassBlurRadius
+            ),
+        shape = dockShape,
+        color = Color.Transparent,
         shadowElevation = 0.dp,
         border = null
     ) {

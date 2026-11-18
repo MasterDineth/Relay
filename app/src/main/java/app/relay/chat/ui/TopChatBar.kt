@@ -35,6 +35,8 @@ import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Espresso950
 import app.relay.chat.ui.theme.PlusJakartaSans
+import app.relay.chat.ui.theme.softGlass
+import dev.chrisbanes.haze.HazeState
 
 @Composable
 fun TopChatBar(
@@ -43,17 +45,16 @@ fun TopChatBar(
     onMenuClick: () -> Unit,
     onModelSelectorClick: () -> Unit,
     onNewChatClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hazeState: HazeState? = null
 ) {
-    val translucentPillColor = Espresso100.copy(alpha = 0.78f)
-
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Espresso50.copy(alpha = 0.68f),
+                        Espresso50.copy(alpha = 0.55f),
                         Color.Transparent
                     ),
                     startY = 0f,
@@ -69,14 +70,21 @@ fun TopChatBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Left: translucent borderless 44.dp circular menu button
+            // Left: soft-glass circular menu button
             Surface(
                 onClick = onMenuClick,
                 shape = CircleShape,
-                color = translucentPillColor,
+                color = Color.Transparent,
                 border = null,
                 shadowElevation = 0.dp,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(44.dp)
+                    .softGlass(
+                        hazeState = hazeState,
+                        shape = CircleShape,
+                        tint = Espresso100.copy(alpha = 0.58f),
+                        blurRadius = 24.dp
+                    )
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -91,17 +99,23 @@ fun TopChatBar(
                 }
             }
 
-            // Center: translucent borderless model selector pill
+            // Center: soft-glass model selector pill
             Surface(
                 onClick = onModelSelectorClick,
                 shape = CircleShape,
-                color = translucentPillColor,
+                color = Color.Transparent,
                 border = null,
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .padding(horizontal = 12.dp)
                     .widthIn(max = 220.dp)
+                    .softGlass(
+                        hazeState = hazeState,
+                        shape = CircleShape,
+                        tint = Espresso100.copy(alpha = 0.58f),
+                        blurRadius = 24.dp
+                    )
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -128,14 +142,21 @@ fun TopChatBar(
                 }
             }
 
-            // Right: translucent borderless 44.dp circular new-chat button
+            // Right: soft-glass circular new-chat button
             Surface(
                 onClick = onNewChatClick,
                 shape = CircleShape,
-                color = translucentPillColor,
+                color = Color.Transparent,
                 border = null,
                 shadowElevation = 0.dp,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(44.dp)
+                    .softGlass(
+                        hazeState = hazeState,
+                        shape = CircleShape,
+                        tint = Espresso100.copy(alpha = 0.58f),
+                        blurRadius = 24.dp
+                    )
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),

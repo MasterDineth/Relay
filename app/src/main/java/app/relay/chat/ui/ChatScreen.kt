@@ -42,6 +42,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -57,6 +58,9 @@ import app.relay.chat.ui.composer.FloatingComposerDock
 import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso50
 import app.relay.chat.ui.theme.Espresso800
+import app.relay.chat.ui.theme.softGlass
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -92,6 +96,7 @@ fun ChatScreen(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val hazeState = remember { HazeState() }
     val view = LocalView.current
     val density = LocalDensity.current
 
@@ -223,30 +228,37 @@ fun ChatScreen(
             .background(Espresso50)
             .nestedScroll(nestedScrollConnection)
     ) {
-        // Layer 1 (Back): Timeline or Empty State filling full screen with safe padding
-        if (chatState.isEmptyHome) {
-            HomeEmptyState(
-                onPromptSelected = onPromptSelected,
-                contentPadding = homeContentPadding,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            MessageTimeline(
-                messages = chatState.messages,
-                isStreaming = chatState.isGenerating,
-                contentPadding = chatContentPadding,
-                listState = listState,
-                showScrollToBottomInternal = false,
-                onRegenerate = onRegenerate,
-                onDelete = onDelete,
-                onExportArtifact = onExportArtifact,
-                onDownloadArtifact = onDownloadArtifact,
-                onPreviewArtifact = onPreviewArtifact,
-                modifier = Modifier.fillMaxSize()
-            )
+        // Layer 1 (Back): Haze blur source containing the warm canvas + Timeline or Empty State
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeSource(state = hazeState)
+                .background(Espresso50)
+        ) {
+            if (chatState.isEmptyHome) {
+                HomeEmptyState(
+                    onPromptSelected = onPromptSelected,
+                    contentPadding = homeContentPadding,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                MessageTimeline(
+                    messages = chatState.messages,
+                    isStreaming = chatState.isGenerating,
+                    contentPadding = chatContentPadding,
+                    listState = listState,
+                    showScrollToBottomInternal = false,
+                    onRegenerate = onRegenerate,
+                    onDelete = onDelete,
+                    onExportArtifact = onExportArtifact,
+                    onDownloadArtifact = onDownloadArtifact,
+                    onPreviewArtifact = onPreviewArtifact,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
 
-        // Layer 2 (Top Overlay): Floating translucent animated TopChatBar
+        // Layer 2 (Top Overlay): Floating soft-glass animated TopChatBar
         AnimatedVisibility(
             visible = isHeaderVisible || keepChromeVisible,
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
@@ -258,11 +270,12 @@ fun ChatScreen(
                 isStreaming = chatState.isGenerating,
                 onMenuClick = onMenuClick,
                 onModelSelectorClick = onModelSelectorClick,
-                onNewChatClick = onNewChatClick
+                onNewChatClick = onNewChatClick,
+                hazeState = hazeState
             )
         }
 
-        // Layer 3 (Bottom Overlay): Scroll-to-bottom button and auto-hiding translucent FloatingComposerDock
+        // Layer 3 (Bottom Overlay): Soft-glass scroll-to-bottom button and auto-hiding FloatingComposerDock
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -273,7 +286,7 @@ fun ChatScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.End
             ) {
-                // Floating translucent borderless Scroll-To-Bottom Button
+                // Floating soft-glass borderless Scroll-To-Bottom Button
                 AnimatedVisibility(
                     visible = showScrollToBottom && !chatState.isEmptyHome,
                     enter = fadeIn() + scaleIn(),
@@ -290,10 +303,17 @@ fun ChatScreen(
                             }
                         },
                         shape = CircleShape,
-                        color = Espresso100.copy(alpha = 0.85f),
+                        color = Color.Transparent,
                         border = null,
                         shadowElevation = 0.dp,
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier
+                            .size(40.dp)
+                            .softGlass(
+                                hazeState = hazeState,
+                                shape = CircleShape,
+                                tint = Espresso100.copy(alpha = 0.62f),
+                                blurRadius = 24.dp
+                            )
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -334,7 +354,8 @@ fun ChatScreen(
                                 isHeaderVisible = true
                                 isComposerVisible = true
                             }
-                        }
+                        },
+                        hazeState = hazeState
                     )
                 }
             }
