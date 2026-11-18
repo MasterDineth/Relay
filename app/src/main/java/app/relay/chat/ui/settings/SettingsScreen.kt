@@ -96,16 +96,10 @@ fun SettingsScreen(
         SettingsCategory.entries.filter { it.matches(searchQuery) }
     }
 
-    val canvasBrush = remember(palette) {
-        Brush.verticalGradient(
-            colors = listOf(palette.canvasTop, palette.canvasMid, palette.canvasBottom)
-        )
-    }
-
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(canvasBrush)
+            .background(palette.canvasTop)
     ) {
         val isExpanded = maxWidth >= 600.dp
         val effectiveTabletCategory = selectedCategory ?: SettingsCategory.USAGE_STATS
@@ -374,64 +368,41 @@ private fun SettingsTopHeaderBar(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.Start
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Surface(
+                    onClick = onBackClick,
+                    shape = CircleShape,
+                    color = palette.surfaceContainer,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .warmShadow(
+                            elevation = 1.dp,
+                            shape = CircleShape,
+                            ambientColor = palette.shadowAmbient,
+                            spotColor = palette.shadowSpot
+                        )
                 ) {
-                    Surface(
-                        onClick = onBackClick,
-                        shape = CircleShape,
-                        color = palette.surfaceContainer,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .warmShadow(
-                                elevation = 1.dp,
-                                shape = CircleShape,
-                                ambientColor = palette.shadowAmbient,
-                                spotColor = palette.shadowSpot
-                            )
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Back",
-                                tint = palette.onSurface,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = palette.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-
-                    Text(
-                        text = "Settings",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        lineHeight = 28.sp,
-                        color = palette.onSurface
-                    )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    PulsingDot(
-                        color = AmberAccent,
-                        pingColor = AmberAccent,
-                        size = 10.dp
-                    )
-                    Text(
-                        text = "Encrypted direct client",
-                        fontFamily = JetBrainsMono,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        color = palette.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Text(
+                    text = "Settings",
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    lineHeight = 28.sp,
+                    color = palette.onSurface
+                )
             }
         }
     }

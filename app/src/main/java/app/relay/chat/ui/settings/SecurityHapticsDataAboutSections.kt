@@ -1,12 +1,9 @@
 package app.relay.chat.ui.settings
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.relay.chat.ui.components.ConnectedButtonItem
+import app.relay.chat.ui.components.ExpressiveConnectedButtonGroup
 import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.JetBrainsMono
 import app.relay.chat.ui.theme.PlusJakartaSans
@@ -151,77 +150,26 @@ fun SecuritySection(
                     color = palette.onSurfaceVariant
                 )
 
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val fourAcross = maxWidth >= 340.dp
-                    if (fourAcross) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.surfaceContainer)
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            LockTimeout.entries.forEach { timeout ->
-                                LockTimeoutPill(
-                                    label = timeout.label,
-                                    selected = timeout == lockTimeout,
-                                    onClick = { onSelectLockTimeout(timeout) },
-                                    palette = palette,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.surfaceContainer)
-                                .padding(4.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                LockTimeoutPill(
-                                    label = LockTimeout.IMMEDIATELY.label,
-                                    selected = lockTimeout == LockTimeout.IMMEDIATELY,
-                                    onClick = { onSelectLockTimeout(LockTimeout.IMMEDIATELY) },
-                                    palette = palette,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                LockTimeoutPill(
-                                    label = LockTimeout.ONE_MIN.label,
-                                    selected = lockTimeout == LockTimeout.ONE_MIN,
-                                    onClick = { onSelectLockTimeout(LockTimeout.ONE_MIN) },
-                                    palette = palette,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                LockTimeoutPill(
-                                    label = LockTimeout.FIVE_MINS.label,
-                                    selected = lockTimeout == LockTimeout.FIVE_MINS,
-                                    onClick = { onSelectLockTimeout(LockTimeout.FIVE_MINS) },
-                                    palette = palette,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                LockTimeoutPill(
-                                    label = LockTimeout.FIFTEEN_MINS.label,
-                                    selected = lockTimeout == LockTimeout.FIFTEEN_MINS,
-                                    onClick = { onSelectLockTimeout(LockTimeout.FIFTEEN_MINS) },
-                                    palette = palette,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
+                ExpressiveConnectedButtonGroup(
+                    items = LockTimeout.entries.map { timeout ->
+                        ConnectedButtonItem(
+                            id = timeout.name,
+                            label = timeout.label,
+                            isSelected = timeout == lockTimeout,
+                            onClick = { onSelectLockTimeout(timeout) }
+                        )
+                    },
+                    itemHeight = 38.dp,
+                    outerCorner = 19.dp,
+                    innerCorner = 6.dp,
+                    pressedCorner = 12.dp,
+                    fontSize = 12.sp,
+                    unselectedContainerColor = palette.surfaceContainer,
+                    selectedContainerColor = palette.primaryFill,
+                    unselectedContentColor = palette.onSurfaceVariant,
+                    selectedContentColor = palette.onPrimaryFill,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
@@ -345,45 +293,6 @@ fun SecuritySection(
     }
 }
 
-@Composable
-private fun LockTimeoutPill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    palette: SettingsPalette,
-    modifier: Modifier = Modifier
-) {
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) palette.primaryFill else Color.Transparent,
-        animationSpec = tween(180),
-        label = "lockTimeoutBg"
-    )
-    val textColor by animateColorAsState(
-        targetValue = if (selected) palette.onPrimaryFill else palette.onSurfaceVariant,
-        animationSpec = tween(180),
-        label = "lockTimeoutText"
-    )
-
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(bgColor)
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            fontFamily = Inter,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            fontSize = 12.sp,
-            color = textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
 // ----------------------------------------------------------------------
 // Section 7: Haptics & Feedback
 // ----------------------------------------------------------------------
@@ -434,15 +343,36 @@ fun HapticsFeedbackSection(
                     fontSize = 15.sp,
                     color = palette.onSurface
                 )
-                SegmentedPillSelector(
-                    options = listOf(
-                        0 to "Light",
-                        1 to "Normal",
-                        2 to "Firm"
+                ExpressiveConnectedButtonGroup(
+                    items = listOf(
+                        ConnectedButtonItem(
+                            id = "0",
+                            label = "Light",
+                            isSelected = hapticStrength == 0,
+                            onClick = { onSelectHapticStrength(0) }
+                        ),
+                        ConnectedButtonItem(
+                            id = "1",
+                            label = "Normal",
+                            isSelected = hapticStrength == 1,
+                            onClick = { onSelectHapticStrength(1) }
+                        ),
+                        ConnectedButtonItem(
+                            id = "2",
+                            label = "Firm",
+                            isSelected = hapticStrength == 2,
+                            onClick = { onSelectHapticStrength(2) }
+                        )
                     ),
-                    selected = hapticStrength,
-                    onSelect = onSelectHapticStrength,
-                    palette = palette,
+                    showCheckOnSelected = true,
+                    itemHeight = 42.dp,
+                    outerCorner = 21.dp,
+                    innerCorner = 6.dp,
+                    pressedCorner = 12.dp,
+                    unselectedContainerColor = palette.surfaceContainer,
+                    selectedContainerColor = palette.primaryFill,
+                    unselectedContentColor = palette.onSurfaceVariant,
+                    selectedContentColor = palette.onPrimaryFill,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

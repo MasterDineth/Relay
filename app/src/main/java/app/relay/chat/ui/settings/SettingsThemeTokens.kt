@@ -37,6 +37,8 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -55,20 +57,46 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.relay.chat.ui.theme.DarkBorder
+import app.relay.chat.ui.theme.DarkCanvas
+import app.relay.chat.ui.theme.DarkOnSurface
+import app.relay.chat.ui.theme.DarkOnSurfaceVariant
+import app.relay.chat.ui.theme.DarkPrimary
+import app.relay.chat.ui.theme.DarkSurfaceLow
+import app.relay.chat.ui.theme.DarkSurfaceLowest
+import app.relay.chat.ui.theme.DarkTonal
+import app.relay.chat.ui.theme.Espresso100
+import app.relay.chat.ui.theme.Espresso200
+import app.relay.chat.ui.theme.Espresso300
+import app.relay.chat.ui.theme.Espresso400
+import app.relay.chat.ui.theme.Espresso50
+import app.relay.chat.ui.theme.Espresso500
+import app.relay.chat.ui.theme.Espresso600
+import app.relay.chat.ui.theme.Espresso700
+import app.relay.chat.ui.theme.Espresso800
+import app.relay.chat.ui.theme.Espresso900
+import app.relay.chat.ui.theme.Espresso950
 import app.relay.chat.ui.theme.Inter
+import app.relay.chat.ui.theme.OnDarkPrimary
+import app.relay.chat.ui.theme.OnSecondaryContainer
 import app.relay.chat.ui.theme.PlusJakartaSans
+import app.relay.chat.ui.theme.SecondaryContainer
+import app.relay.chat.ui.theme.StatusOnline
+import app.relay.chat.ui.theme.StatusStreaming
+import app.relay.chat.ui.theme.SurfaceLow
+import app.relay.chat.ui.theme.SurfaceLowest
 import app.relay.chat.ui.theme.warmShadow
 
-val PrimaryEspresso = Color(0xFF3E2723)
-val SecondaryCocoa = Color(0xFF5D4037)
+val PrimaryEspresso = Espresso900
+val SecondaryCocoa = Espresso600
 val Terracotta = Color(0xFF8C3A27)
-val PrimaryFixed = Color(0xFFF5E6DC)
-val AmberAccent = Color(0xFFD97706)
-val AmberDeep = Color(0xFFB45309)
+val PrimaryFixed = SecondaryContainer
+val AmberAccent = StatusStreaming
+val AmberDeep = StatusStreaming
 val ErrorRed = Color(0xFFBA1A1A)
 val ErrorContainer = Color(0xFFFFDAD6)
 val OnErrorContainer = Color(0xFF93000A)
-val EmeraldActive = Color(0xFF059669)
+val EmeraldActive = StatusOnline
 val EmeraldPing = Color(0xFF34D399)
 
 @Immutable
@@ -109,62 +137,62 @@ fun rememberSettingsPalette(): SettingsPalette {
         if (isDark) {
             SettingsPalette(
                 isDark = true,
-                canvasTop = Color(0xFF16100E),
-                canvasMid = Color(0xFF191210),
-                canvasBottom = Color(0xFF1C1411),
-                headerBg = Color(0xFF16100E).copy(alpha = 0.92f),
-                surfaceLowest = Color(0xFF221815),
-                surfaceLow = Color(0xFF1C1411),
-                surfaceContainer = Color(0xFF2C201C),
-                surfaceContainerHigh = Color(0xFF352722),
-                surfaceContainerHighest = Color(0xFF3F2E28),
-                onSurface = Color(0xFFF5EFE8),
-                onSurfaceVariant = Color(0xFFDBC0AD),
-                outline = Color(0xFF8C776C),
-                primaryFill = Color(0xFF5D4037),
-                onPrimaryFill = Color(0xFFFFFFFF),
-                primaryText = Color(0xFFEBD9CE),
-                primaryFixed = Color(0xFF3D231C),
-                onPrimaryFixed = Color(0xFFF5C9B8),
-                amberAccent = Color(0xFFF59E0B),
-                amberDeep = Color(0xFFD97706),
+                canvasTop = DarkCanvas,
+                canvasMid = DarkCanvas,
+                canvasBottom = DarkSurfaceLow,
+                headerBg = DarkCanvas,
+                surfaceLowest = DarkSurfaceLowest,
+                surfaceLow = DarkSurfaceLow,
+                surfaceContainer = DarkTonal,
+                surfaceContainerHigh = DarkBorder,
+                surfaceContainerHighest = Espresso800,
+                onSurface = DarkOnSurface,
+                onSurfaceVariant = DarkOnSurfaceVariant,
+                outline = DarkBorder,
+                primaryFill = DarkPrimary,
+                onPrimaryFill = OnDarkPrimary,
+                primaryText = DarkPrimary,
+                primaryFixed = DarkTonal,
+                onPrimaryFixed = DarkOnSurfaceVariant,
+                amberAccent = StatusStreaming,
+                amberDeep = StatusStreaming,
                 error = Color(0xFFFFB4AB),
                 errorContainer = Color(0xFF690005),
                 onErrorContainer = Color(0xFFFFDAD6),
-                inverseSurface = Color(0xFFF5EFE8),
-                inverseOnSurface = Color(0xFF231512),
-                shadowAmbient = Color(0xFF000000).copy(alpha = 0.20f),
-                shadowSpot = Color(0xFF000000).copy(alpha = 0.28f)
+                inverseSurface = DarkOnSurface,
+                inverseOnSurface = OnDarkPrimary,
+                shadowAmbient = Color.Black.copy(alpha = 0.20f),
+                shadowSpot = Color.Black.copy(alpha = 0.28f)
             )
         } else {
             SettingsPalette(
                 isDark = false,
-                canvasTop = Color(0xFFFDFBF7),
-                canvasMid = Color(0xFFFAF5F0),
-                canvasBottom = Color(0xFFF5EFEB),
-                headerBg = Color(0xFFFDFBF9).copy(alpha = 0.90f),
-                surfaceLowest = Color(0xFFFFFFFF),
-                surfaceLow = Color(0xFFF8F3EE),
-                surfaceContainer = Color(0xFFF2ECE6),
-                surfaceContainerHigh = Color(0xFFECE5DE),
-                surfaceContainerHighest = Color(0xFFE6DED6),
-                onSurface = Color(0xFF1F1A18),
-                onSurfaceVariant = Color(0xFF53433E),
-                outline = Color(0xFF9E8E87),
-                primaryFill = PrimaryEspresso,
-                onPrimaryFill = Color(0xFFFFFFFF),
-                primaryText = PrimaryEspresso,
-                primaryFixed = PrimaryFixed,
-                onPrimaryFixed = Terracotta,
-                amberAccent = AmberAccent,
-                amberDeep = AmberDeep,
+                canvasTop = Espresso50,
+                canvasMid = Espresso50,
+                canvasBottom = Espresso50,
+                headerBg = Espresso50,
+                surfaceLowest = SurfaceLowest,
+                surfaceLow = SurfaceLow,
+                surfaceContainer = Espresso100,
+                surfaceContainerHigh = Espresso200,
+                surfaceContainerHighest = Espresso300,
+                onSurface = Espresso950,
+                onSurfaceVariant = Espresso700,
+                outline = Espresso400,
+                primaryFill = Espresso900,
+                onPrimaryFill = Color.White,
+                primaryText = Espresso900,
+                primaryFixed = SecondaryContainer,
+                onPrimaryFixed = OnSecondaryContainer,
+                amberAccent = StatusStreaming,
+                amberDeep = StatusStreaming,
                 error = ErrorRed,
                 errorContainer = ErrorContainer,
                 onErrorContainer = OnErrorContainer,
-                inverseSurface = Color(0xFF2A1810),
-                inverseOnSurface = Color(0xFFF8F3EE),
-                shadowAmbient = PrimaryEspresso.copy(alpha = 0.06f),
-                shadowSpot = PrimaryEspresso.copy(alpha = 0.08f)
+                inverseSurface = Espresso950,
+                inverseOnSurface = Espresso50,
+                shadowAmbient = Espresso900.copy(alpha = 0.05f),
+                shadowSpot = Espresso900.copy(alpha = 0.08f)
             )
         }
     }
@@ -174,7 +202,7 @@ fun rememberSettingsPalette(): SettingsPalette {
 fun SettingsSurfaceCard(
     palette: SettingsPalette,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 28.dp,
+    cornerRadius: Dp = 24.dp,
     elevation: Dp = 2.dp,
     containerColor: Color = palette.surfaceLowest,
     contentPadding: Dp = 20.dp,
@@ -244,7 +272,7 @@ fun SettingsDivider(
         modifier = modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(palette.surfaceContainerHigh)
+            .background(palette.surfaceContainerHigh.copy(alpha = 0.7f))
     )
 }
 
@@ -255,54 +283,28 @@ fun ExpressiveM3Switch(
     palette: SettingsPalette,
     modifier: Modifier = Modifier
 ) {
-    val trackColor by animateColorAsState(
-        targetValue = if (checked) palette.primaryFill else palette.surfaceContainerHighest,
-        animationSpec = tween(200),
-        label = "switchTrack"
-    )
-    val thumbColor by animateColorAsState(
-        targetValue = if (checked) Color.White else palette.outline,
-        animationSpec = tween(200),
-        label = "switchThumb"
-    )
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 20.dp else 0.dp,
-        animationSpec = tween(200, easing = FastOutSlowInEasing),
-        label = "switchOffset"
-    )
-
-    Box(
-        modifier = modifier
-            .size(width = 48.dp, height = 28.dp)
-            .clip(CircleShape)
-            .background(trackColor)
-            .clickable(
-                role = Role.Switch,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { onCheckedChange(!checked) }
-            )
-            .padding(2.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(thumbColor),
-            contentAlignment = Alignment.Center
-        ) {
-            if (checked) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        thumbContent = if (checked) {
+            {
                 Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = palette.primaryFill,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                    tint = palette.primaryFill
                 )
             }
-        }
-    }
+        } else null,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = palette.surfaceLowest,
+            checkedTrackColor = palette.primaryFill,
+            uncheckedThumbColor = palette.surfaceLowest,
+            uncheckedTrackColor = palette.surfaceContainerHighest,
+            uncheckedBorderColor = Color.Transparent
+        ),
+        modifier = modifier
+    )
 }
 
 @Composable

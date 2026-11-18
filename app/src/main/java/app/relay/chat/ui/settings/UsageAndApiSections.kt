@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.relay.chat.ui.components.ConnectedButtonItem
+import app.relay.chat.ui.components.ExpressiveConnectedButtonGroup
 import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.JetBrainsMono
 import app.relay.chat.ui.theme.PlusJakartaSans
@@ -554,15 +556,30 @@ private fun TopModelsUsageCard(
                 }
             }
 
-            SegmentedPillSelector(
-                options = listOf(
-                    UsageTimeframe.LAST_30_DAYS to UsageTimeframe.LAST_30_DAYS.label,
-                    UsageTimeframe.ALL_TIME to UsageTimeframe.ALL_TIME.label
+            ExpressiveConnectedButtonGroup(
+                items = listOf(
+                    ConnectedButtonItem(
+                        id = "tf_30d",
+                        label = UsageTimeframe.LAST_30_DAYS.label,
+                        isSelected = timeframe == UsageTimeframe.LAST_30_DAYS,
+                        onClick = { onSelectTimeframe(UsageTimeframe.LAST_30_DAYS) }
+                    ),
+                    ConnectedButtonItem(
+                        id = "tf_all",
+                        label = UsageTimeframe.ALL_TIME.label,
+                        isSelected = timeframe == UsageTimeframe.ALL_TIME,
+                        onClick = { onSelectTimeframe(UsageTimeframe.ALL_TIME) }
+                    )
                 ),
-                selected = timeframe,
-                onSelect = onSelectTimeframe,
-                palette = palette,
-                compact = true
+                itemHeight = 38.dp,
+                outerCorner = 19.dp,
+                innerCorner = 6.dp,
+                pressedCorner = 12.dp,
+                unselectedContainerColor = palette.surfaceContainer,
+                selectedContainerColor = palette.primaryFill,
+                unselectedContentColor = palette.onSurfaceVariant,
+                selectedContentColor = palette.onPrimaryFill,
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
@@ -758,53 +775,29 @@ fun ApiKeysSection(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
+                Text(
+                    text = "OpenRouter API Key",
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = palette.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = palette.primaryFixed
                 ) {
                     Text(
-                        text = "OpenRouter API Key",
-                        fontFamily = PlusJakartaSans,
+                        text = "PRIMARY",
+                        fontFamily = JetBrainsMono,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = palette.onSurface,
+                        fontSize = 10.sp,
+                        color = palette.onPrimaryFixed,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Surface(
-                        shape = CircleShape,
-                        color = palette.primaryFixed
-                    ) {
-                        Text(
-                            text = "PRIMARY",
-                            fontFamily = JetBrainsMono,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = palette.onPrimaryFixed,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lock,
-                        contentDescription = null,
-                        tint = palette.amberDeep,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = "Stored encrypted",
-                        fontFamily = Inter,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        color = palette.onSurfaceVariant
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -892,13 +885,17 @@ fun ApiKeysSection(
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = palette.onSurface
+                    color = palette.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Text(
-                    text = "Optional direct endpoints",
+                    text = "Optional",
                     fontFamily = Inter,
                     fontSize = 12.sp,
-                    color = palette.onSurfaceVariant
+                    color = palette.onSurfaceVariant,
+                    maxLines = 1
                 )
             }
 
@@ -1128,7 +1125,7 @@ private fun DirectProviderRow(
                     color = palette.onSurface
                 )
                 Text(
-                    text = maskedKey ?: "Not configured (Using OpenRouter)",
+                    text = maskedKey ?: "Not configured",
                     fontFamily = JetBrainsMono,
                     fontSize = 11.sp,
                     color = palette.onSurfaceVariant,

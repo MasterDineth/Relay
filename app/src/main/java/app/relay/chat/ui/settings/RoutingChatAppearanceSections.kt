@@ -2,7 +2,9 @@ package app.relay.chat.ui.settings
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -12,8 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,10 +54,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.relay.chat.core.model.RoutePrefs
 import app.relay.chat.data.Prefs
+import app.relay.chat.ui.components.ConnectedButtonItem
+import app.relay.chat.ui.components.ConnectedButtonLayout
+import app.relay.chat.ui.components.ExpressiveConnectedButtonGroup
 import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.JetBrainsMono
 import app.relay.chat.ui.theme.PlusJakartaSans
@@ -117,15 +121,36 @@ fun RoutingModelsSection(
                 )
             }
 
-            SegmentedPillSelector(
-                options = listOf(
-                    RoutePrefs.Bias.SPEED to "Speed",
-                    RoutePrefs.Bias.BALANCED to "Balanced",
-                    RoutePrefs.Bias.QUALITY to "Quality"
+            ExpressiveConnectedButtonGroup(
+                items = listOf(
+                    ConnectedButtonItem(
+                        id = RoutePrefs.Bias.SPEED.name,
+                        label = "Speed",
+                        isSelected = bias == RoutePrefs.Bias.SPEED,
+                        onClick = { onSelectBias(RoutePrefs.Bias.SPEED) }
+                    ),
+                    ConnectedButtonItem(
+                        id = RoutePrefs.Bias.BALANCED.name,
+                        label = "Balanced",
+                        isSelected = bias == RoutePrefs.Bias.BALANCED,
+                        onClick = { onSelectBias(RoutePrefs.Bias.BALANCED) }
+                    ),
+                    ConnectedButtonItem(
+                        id = RoutePrefs.Bias.QUALITY.name,
+                        label = "Quality",
+                        isSelected = bias == RoutePrefs.Bias.QUALITY,
+                        onClick = { onSelectBias(RoutePrefs.Bias.QUALITY) }
+                    )
                 ),
-                selected = bias,
-                onSelect = onSelectBias,
-                palette = palette,
+                showCheckOnSelected = true,
+                itemHeight = 44.dp,
+                outerCorner = 22.dp,
+                innerCorner = 6.dp,
+                pressedCorner = 14.dp,
+                unselectedContainerColor = palette.surfaceContainer,
+                selectedContainerColor = palette.primaryFill,
+                unselectedContentColor = palette.onSurfaceVariant,
+                selectedContentColor = palette.onPrimaryFill,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -523,7 +548,6 @@ fun ChatReasoningSection(
 // Section 5: Appearance & Theme
 // ----------------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppearanceThemeSection(
     themeMode: String,
@@ -559,35 +583,42 @@ fun AppearanceThemeSection(
                 color = palette.onSurface
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ThemeModeTile(
-                    label = "System",
-                    icon = Icons.Rounded.Devices,
-                    selected = themeMode == Prefs.THEME_SYSTEM,
-                    onClick = { onSelectThemeMode(Prefs.THEME_SYSTEM) },
-                    palette = palette,
-                    modifier = Modifier.weight(1f)
-                )
-                ThemeModeTile(
-                    label = "Light",
-                    icon = Icons.Rounded.LightMode,
-                    selected = themeMode == Prefs.THEME_LIGHT,
-                    onClick = { onSelectThemeMode(Prefs.THEME_LIGHT) },
-                    palette = palette,
-                    modifier = Modifier.weight(1f)
-                )
-                ThemeModeTile(
-                    label = "Dark",
-                    icon = Icons.Rounded.DarkMode,
-                    selected = themeMode == Prefs.THEME_DARK,
-                    onClick = { onSelectThemeMode(Prefs.THEME_DARK) },
-                    palette = palette,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            ExpressiveConnectedButtonGroup(
+                items = listOf(
+                    ConnectedButtonItem(
+                        id = Prefs.THEME_SYSTEM,
+                        label = "System",
+                        icon = Icons.Rounded.Devices,
+                        isSelected = themeMode == Prefs.THEME_SYSTEM,
+                        onClick = { onSelectThemeMode(Prefs.THEME_SYSTEM) }
+                    ),
+                    ConnectedButtonItem(
+                        id = Prefs.THEME_LIGHT,
+                        label = "Light",
+                        icon = Icons.Rounded.LightMode,
+                        isSelected = themeMode == Prefs.THEME_LIGHT,
+                        onClick = { onSelectThemeMode(Prefs.THEME_LIGHT) }
+                    ),
+                    ConnectedButtonItem(
+                        id = Prefs.THEME_DARK,
+                        label = "Dark",
+                        icon = Icons.Rounded.DarkMode,
+                        isSelected = themeMode == Prefs.THEME_DARK,
+                        onClick = { onSelectThemeMode(Prefs.THEME_DARK) }
+                    )
+                ),
+                layout = ConnectedButtonLayout.VERTICAL,
+                itemHeight = 68.dp,
+                outerCorner = 20.dp,
+                innerCorner = 6.dp,
+                pressedCorner = 14.dp,
+                fontSize = 13.sp,
+                unselectedContainerColor = palette.surfaceContainer,
+                selectedContainerColor = palette.primaryFill,
+                unselectedContentColor = palette.onSurfaceVariant,
+                selectedContentColor = palette.onPrimaryFill,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         // Accent Color Card
@@ -614,71 +645,21 @@ fun AppearanceThemeSection(
                 )
             }
 
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 AccentOption.entries.forEach { option ->
                     AccentColorSwatch(
                         option = option,
                         selected = option == accentOption,
                         onClick = { onSelectAccent(option) },
-                        palette = palette
+                        palette = palette,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ThemeModeTile(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-    palette: SettingsPalette,
-    modifier: Modifier = Modifier
-) {
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) palette.primaryFixed else palette.surfaceContainer,
-        animationSpec = tween(180),
-        label = "themeTileBg"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) palette.onPrimaryFixed else palette.onSurface,
-        animationSpec = tween(180),
-        label = "themeTileFg"
-    )
-
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = bgColor,
-        border = if (selected) BorderStroke(2.dp, palette.onPrimaryFixed) else null,
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp)
-            )
-            Text(
-                text = label,
-                fontFamily = PlusJakartaSans,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 13.sp,
-                color = contentColor
-            )
         }
     }
 }
@@ -688,27 +669,32 @@ private fun AccentColorSwatch(
     option: AccentOption,
     selected: Boolean,
     onClick: () -> Unit,
-    palette: SettingsPalette
+    palette: SettingsPalette,
+    modifier: Modifier = Modifier
 ) {
     val scale by animateFloatAsState(
         targetValue = if (selected) 1.08f else 1f,
-        animationSpec = tween(180),
+        animationSpec = spring(
+            dampingRatio = 0.7f,
+            stiffness = Spring.StiffnessMedium
+        ),
         label = "swatchScale"
     )
 
     Column(
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(54.dp)
+                .size(42.dp)
                 .scale(scale)
                 .then(
                     if (selected) {
                         Modifier.border(
                             width = 2.dp,
-                            color = if (palette.isDark) palette.onPrimaryFixed else PrimaryEspresso,
+                            color = if (palette.isDark) palette.onPrimaryFixed else palette.primaryFill,
                             shape = CircleShape
                         )
                     } else {
@@ -720,11 +706,11 @@ private fun AccentColorSwatch(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(36.dp)
                     .then(
                         if (selected) {
                             Modifier.warmShadow(
-                                elevation = 4.dp,
+                                elevation = 3.dp,
                                 shape = CircleShape,
                                 ambientColor = option.color.copy(alpha = 0.25f),
                                 spotColor = option.color.copy(alpha = 0.35f)
@@ -743,7 +729,7 @@ private fun AccentColorSwatch(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = "${option.label} selected",
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -754,7 +740,9 @@ private fun AccentColorSwatch(
             fontFamily = Inter,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             fontSize = 11.sp,
-            color = if (selected) palette.onSurface else palette.onSurfaceVariant
+            color = if (selected) palette.onSurface else palette.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
