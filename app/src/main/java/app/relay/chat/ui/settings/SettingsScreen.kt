@@ -3,7 +3,6 @@ package app.relay.chat.ui.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,13 +26,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -51,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -64,7 +61,6 @@ import app.relay.chat.data.SecureStore
 import app.relay.chat.engine.Async
 import app.relay.chat.engine.FileOps
 import app.relay.chat.ui.theme.Espresso100
-import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso400
 import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso700
@@ -74,11 +70,11 @@ import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.JetBrainsMono
 import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.expressiveGroupItemShape
 
 /**
- * Settings & Preferences screen in Warm Espresso styling.
- * Supports OpenRouter API key management, routing preferences, chat behaviour,
- * theme selection, haptics, and data management.
+ * Material 3 Expressive Settings & Preferences screen using borderless Combined Card Lists
+ * for each settings section (OpenRouter, Routing, Chat, Appearance, Haptics, Data).
  */
 @Composable
 fun SettingsScreen(
@@ -120,23 +116,31 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
-                        .padding(horizontal = 8.dp),
+                        .height(60.dp)
+                        .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Navigate back",
-                            tint = Espresso900
-                        )
+                    Surface(
+                        onClick = onNavigateBack,
+                        shape = CircleShape,
+                        color = Espresso100,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Navigate back",
+                                tint = Espresso900,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = "Settings",
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
+                        fontSize = 20.sp,
                         color = Espresso950
                     )
                 }
@@ -150,172 +154,168 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // ---- OpenRouter
-            SettingsSectionHeader(title = "OpenRouter")
+            // ---- OpenRouter Combined Card List
+            SettingsCardSection(title = "OpenRouter") {
+                SettingsRowCard(
+                    title = "API key",
+                    subtitle = "Stored encrypted on this phone",
+                    value = if (currentKey.isNotEmpty()) SecureStore.mask(currentKey) else "Not set",
+                    shape = expressiveGroupItemShape(0, 3),
+                    onClick = { keyDialogVisible = true }
+                )
+                SettingsRowCard(
+                    title = "Requests today",
+                    subtitle = "Free models have a daily limit that resets at 00:00 UTC",
+                    value = "${prefs.requestsToday()}",
+                    shape = expressiveGroupItemShape(1, 3)
+                )
+                SettingsRowCard(
+                    title = "Open OpenRouter",
+                    subtitle = "Keys, credits and privacy settings",
+                    showOpenInNew = true,
+                    shape = expressiveGroupItemShape(2, 3),
+                    onClick = {
+                        openBrowser(context, "https://openrouter.ai/settings/privacy")
+                    }
+                )
+            }
 
-            SettingsRow(
-                title = "API key",
-                subtitle = "Stored encrypted on this phone",
-                value = if (currentKey.isNotEmpty()) SecureStore.mask(currentKey) else "Not set",
-                onClick = { keyDialogVisible = true }
-            )
+            // ---- Routing Combined Card List
+            SettingsCardSection(title = "Routing") {
+                SettingsRowCard(
+                    title = "Prefer",
+                    subtitle = "How Auto trades speed against quality",
+                    value = when (bias) {
+                        RoutePrefs.Bias.SPEED -> "Speed"
+                        RoutePrefs.Bias.BALANCED -> "Balanced"
+                        RoutePrefs.Bias.QUALITY -> "Quality"
+                    },
+                    shape = expressiveGroupItemShape(0, 4),
+                    onClick = { selectBiasDialogVisible = true }
+                )
+                SettingsSwitchCard(
+                    title = "Step up when needed",
+                    subtitle = "Small models can hand a hard question to a stronger one.",
+                    checked = stepUp,
+                    shape = expressiveGroupItemShape(1, 4),
+                    onCheckedChange = {
+                        stepUp = it
+                        prefs.setSelfEscalation(it)
+                    }
+                )
+                SettingsSwitchCard(
+                    title = "Allow paid models",
+                    subtitle = "Off keeps Auto on free models only. Paid ones show their price.",
+                    checked = allowPaid,
+                    shape = expressiveGroupItemShape(2, 4),
+                    onCheckedChange = {
+                        allowPaid = it
+                        prefs.setAllowPaid(it)
+                    }
+                )
+                SettingsRowCard(
+                    title = "Refresh model list",
+                    subtitle = "Free models change often",
+                    shape = expressiveGroupItemShape(3, 4),
+                    onClick = { app.models.refreshAsync() }
+                )
+            }
 
-            SettingsRow(
-                title = "Requests today",
-                subtitle = "Free models have a daily limit that resets at 00:00 UTC",
-                value = "${prefs.requestsToday()}"
-            )
+            // ---- Chat Combined Card List
+            SettingsCardSection(title = "Chat") {
+                SettingsRowCard(
+                    title = "Custom instructions",
+                    subtitle = "Added to every conversation",
+                    value = if (instructions.isEmpty()) "Off" else "On",
+                    shape = expressiveGroupItemShape(0, 3),
+                    onClick = { instructionsDialogVisible = true }
+                )
+                SettingsSwitchCard(
+                    title = "Show reasoning",
+                    subtitle = "Display a model's thinking when it shares it.",
+                    checked = showReasoning,
+                    shape = expressiveGroupItemShape(1, 3),
+                    onCheckedChange = {
+                        showReasoning = it
+                        prefs.setShowReasoning(it)
+                    }
+                )
+                SettingsSwitchCard(
+                    title = "Detect file requests",
+                    subtitle = "Adds Word, Slides, PDF and Sheets know-how when you ask for a file.",
+                    checked = autoSkills,
+                    shape = expressiveGroupItemShape(2, 3),
+                    onCheckedChange = {
+                        autoSkills = it
+                        prefs.setAutoSkills(it)
+                    }
+                )
+            }
 
-            SettingsRow(
-                title = "Open OpenRouter",
-                subtitle = "Keys, credits and privacy settings",
-                showOpenInNew = true,
-                onClick = {
-                    openBrowser(context, "https://openrouter.ai/settings/privacy")
-                }
-            )
+            // ---- Appearance Card
+            SettingsCardSection(title = "Appearance") {
+                SettingsRowCard(
+                    title = "Theme",
+                    value = when (themeMode) {
+                        Prefs.THEME_LIGHT -> "Light"
+                        Prefs.THEME_DARK -> "Dark"
+                        else -> "System"
+                    },
+                    shape = expressiveGroupItemShape(0, 1),
+                    onClick = { selectThemeDialogVisible = true }
+                )
+            }
 
-            HorizontalDivider(color = Espresso200, thickness = 1.dp)
+            // ---- Haptics Combined Card List
+            SettingsCardSection(title = "Haptics") {
+                SettingsSwitchCard(
+                    title = "Haptic feedback",
+                    subtitle = "Crisp taps for sends, choices and results.",
+                    checked = haptics,
+                    shape = expressiveGroupItemShape(0, 3),
+                    onCheckedChange = {
+                        haptics = it
+                        prefs.setHaptics(it)
+                    }
+                )
+                SettingsRowCard(
+                    title = "Haptic strength",
+                    value = when (hapticStrength) {
+                        0 -> "Subtle"
+                        2 -> "Strong"
+                        else -> "Normal"
+                    },
+                    shape = expressiveGroupItemShape(1, 3),
+                    onClick = { selectHapticStrengthDialogVisible = true }
+                )
+                SettingsSwitchCard(
+                    title = "Typing haptics",
+                    subtitle = "A faint tick while an answer streams in.",
+                    checked = typingHaptics,
+                    shape = expressiveGroupItemShape(2, 3),
+                    onCheckedChange = {
+                        typingHaptics = it
+                        prefs.setTypingHaptics(it)
+                    }
+                )
+            }
 
-            // ---- Routing
-            SettingsSectionHeader(title = "Routing")
+            // ---- Data Card
+            SettingsCardSection(title = "Data") {
+                SettingsRowCard(
+                    title = "Delete all chats",
+                    subtitle = "Removes every conversation and attachment from this phone",
+                    isDestructive = true,
+                    shape = expressiveGroupItemShape(0, 1),
+                    onClick = { deleteAllDialogVisible = true }
+                )
+            }
 
-            SettingsRow(
-                title = "Prefer",
-                subtitle = "How Auto trades speed against quality",
-                value = when (bias) {
-                    RoutePrefs.Bias.SPEED -> "Speed"
-                    RoutePrefs.Bias.BALANCED -> "Balanced"
-                    RoutePrefs.Bias.QUALITY -> "Quality"
-                },
-                onClick = { selectBiasDialogVisible = true }
-            )
-
-            SettingsSwitchRow(
-                title = "Step up when needed",
-                subtitle = "Small models can hand a hard question to a stronger one.",
-                checked = stepUp,
-                onCheckedChange = {
-                    stepUp = it
-                    prefs.setSelfEscalation(it)
-                }
-            )
-
-            SettingsSwitchRow(
-                title = "Allow paid models",
-                subtitle = "Off keeps Auto on free models only. Paid ones show their price.",
-                checked = allowPaid,
-                onCheckedChange = {
-                    allowPaid = it
-                    prefs.setAllowPaid(it)
-                }
-            )
-
-            SettingsRow(
-                title = "Refresh model list",
-                subtitle = "Free models change often",
-                onClick = { app.models.refreshAsync() }
-            )
-
-            HorizontalDivider(color = Espresso200, thickness = 1.dp)
-
-            // ---- Chat
-            SettingsSectionHeader(title = "Chat")
-
-            SettingsRow(
-                title = "Custom instructions",
-                subtitle = "Added to every conversation",
-                value = if (instructions.isEmpty()) "Off" else "On",
-                onClick = { instructionsDialogVisible = true }
-            )
-
-            SettingsSwitchRow(
-                title = "Show reasoning",
-                subtitle = "Display a model's thinking when it shares it.",
-                checked = showReasoning,
-                onCheckedChange = {
-                    showReasoning = it
-                    prefs.setShowReasoning(it)
-                }
-            )
-
-            SettingsSwitchRow(
-                title = "Detect file requests",
-                subtitle = "Adds Word, Slides, PDF and Sheets know-how when you ask for a file.",
-                checked = autoSkills,
-                onCheckedChange = {
-                    autoSkills = it
-                    prefs.setAutoSkills(it)
-                }
-            )
-
-            HorizontalDivider(color = Espresso200, thickness = 1.dp)
-
-            // ---- Appearance
-            SettingsSectionHeader(title = "Appearance")
-
-            SettingsRow(
-                title = "Theme",
-                value = when (themeMode) {
-                    Prefs.THEME_LIGHT -> "Light"
-                    Prefs.THEME_DARK -> "Dark"
-                    else -> "System"
-                },
-                onClick = { selectThemeDialogVisible = true }
-            )
-
-            HorizontalDivider(color = Espresso200, thickness = 1.dp)
-
-            // ---- Haptics
-            SettingsSectionHeader(title = "Haptics")
-
-            SettingsSwitchRow(
-                title = "Haptic feedback",
-                subtitle = "Crisp taps for sends, choices and results.",
-                checked = haptics,
-                onCheckedChange = {
-                    haptics = it
-                    prefs.setHaptics(it)
-                }
-            )
-
-            SettingsRow(
-                title = "Haptic strength",
-                value = when (hapticStrength) {
-                    0 -> "Subtle"
-                    2 -> "Strong"
-                    else -> "Normal"
-                },
-                onClick = { selectHapticStrengthDialogVisible = true }
-            )
-
-            SettingsSwitchRow(
-                title = "Typing haptics",
-                subtitle = "A faint tick while an answer streams in.",
-                checked = typingHaptics,
-                onCheckedChange = {
-                    typingHaptics = it
-                    prefs.setTypingHaptics(it)
-                }
-            )
-
-            HorizontalDivider(color = Espresso200, thickness = 1.dp)
-
-            // ---- Data
-            SettingsSectionHeader(title = "Data")
-
-            SettingsRow(
-                title = "Delete all chats",
-                subtitle = "Removes every conversation and attachment from this phone",
-                isDestructive = true,
-                onClick = { deleteAllDialogVisible = true }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 
@@ -413,6 +413,90 @@ fun SettingsScreen(
         )
     }
 
+    // Routing Bias Dialog
+    if (selectBiasDialogVisible) {
+        val biases = listOf(
+            Pair("Speed", RoutePrefs.Bias.SPEED),
+            Pair("Balanced", RoutePrefs.Bias.BALANCED),
+            Pair("Quality", RoutePrefs.Bias.QUALITY)
+        )
+        AlertDialog(
+            onDismissRequest = { selectBiasDialogVisible = false },
+            title = { Text("Prefer", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    biases.forEachIndexed { idx, item ->
+                        Card(
+                            onClick = {
+                                prefs.setBias(item.second)
+                                bias = item.second
+                                selectBiasDialogVisible = false
+                            },
+                            shape = expressiveGroupItemShape(idx, biases.size, outerRadius = 16.dp, innerRadius = 6.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (bias == item.second) Espresso100 else SurfaceLowest
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = item.first,
+                                fontFamily = PlusJakartaSans,
+                                fontSize = 15.sp,
+                                fontWeight = if (bias == item.second) FontWeight.Bold else FontWeight.Medium,
+                                color = if (bias == item.second) Espresso950 else Espresso700,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {}
+        )
+    }
+
+    // Haptic Strength Dialog
+    if (selectHapticStrengthDialogVisible) {
+        val strengths = listOf(
+            Pair("Subtle", 0),
+            Pair("Normal", 1),
+            Pair("Strong", 2)
+        )
+        AlertDialog(
+            onDismissRequest = { selectHapticStrengthDialogVisible = false },
+            title = { Text("Haptic strength", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    strengths.forEachIndexed { idx, item ->
+                        Card(
+                            onClick = {
+                                prefs.setHapticStrength(item.second)
+                                hapticStrength = item.second
+                                selectHapticStrengthDialogVisible = false
+                            },
+                            shape = expressiveGroupItemShape(idx, strengths.size, outerRadius = 16.dp, innerRadius = 6.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (hapticStrength == item.second) Espresso100 else SurfaceLowest
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = item.first,
+                                fontFamily = PlusJakartaSans,
+                                fontSize = 15.sp,
+                                fontWeight = if (hapticStrength == item.second) FontWeight.Bold else FontWeight.Medium,
+                                color = if (hapticStrength == item.second) Espresso950 else Espresso700,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {}
+        )
+    }
+
     // Theme Selection Dialog
     if (selectThemeDialogVisible) {
         val themes = listOf(
@@ -424,26 +508,29 @@ fun SettingsScreen(
             onDismissRequest = { selectThemeDialogVisible = false },
             title = { Text("Theme", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
             text = {
-                Column {
-                    for (t in themes) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    prefs.setThemeMode(t.second)
-                                    themeMode = t.second
-                                    RelayApp.applyNightMode(t.second)
-                                    selectThemeDialogVisible = false
-                                }
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    themes.forEachIndexed { idx, t ->
+                        Card(
+                            onClick = {
+                                prefs.setThemeMode(t.second)
+                                themeMode = t.second
+                                RelayApp.applyNightMode(t.second)
+                                selectThemeDialogVisible = false
+                            },
+                            shape = expressiveGroupItemShape(idx, themes.size, outerRadius = 16.dp, innerRadius = 6.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (themeMode == t.second) Espresso100 else SurfaceLowest
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = t.first,
                                 fontFamily = PlusJakartaSans,
                                 fontSize = 15.sp,
-                                fontWeight = if (themeMode == t.second) FontWeight.Bold else FontWeight.Normal,
-                                color = if (themeMode == t.second) Espresso950 else Espresso700
+                                fontWeight = if (themeMode == t.second) FontWeight.Bold else FontWeight.Medium,
+                                color = if (themeMode == t.second) Espresso950 else Espresso700,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                             )
                         }
                     }
@@ -489,21 +576,33 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsSectionHeader(title: String) {
-    Text(
-        text = title.uppercase(),
-        fontFamily = PlusJakartaSans,
-        fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
-        letterSpacing = 0.08.em,
-        color = Espresso400,
-        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
-    )
+private fun SettingsCardSection(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title.uppercase(),
+            fontFamily = PlusJakartaSans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            letterSpacing = 0.08.em,
+            color = Espresso500,
+            modifier = Modifier.padding(start = 10.dp, bottom = 8.dp)
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable
-private fun SettingsRow(
+private fun SettingsRowCard(
     title: String,
+    shape: Shape,
     subtitle: String? = null,
     value: String? = null,
     showOpenInNew: Boolean = false,
@@ -511,103 +610,129 @@ private fun SettingsRow(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    val containerColor = if (isDestructive) Color(0xFFFEE2E2).copy(alpha = 0.45f) else SurfaceLowest
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
+            .clip(shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontFamily = PlusJakartaSans,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = if (isDestructive) Color(0xFFDC2626) else Espresso950
-            )
-            if (subtitle != null) {
-                Spacer(modifier = Modifier.height(2.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    fontFamily = Inter,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = Espresso700
+                    text = title,
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = if (isDestructive) Color(0xFFDC2626) else Espresso950
+                )
+                if (subtitle != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        fontFamily = Inter,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = if (isDestructive) Color(0xFFB91C1C).copy(alpha = 0.85f) else Espresso700
+                    )
+                }
+            }
+
+            if (value != null) {
+                Spacer(modifier = Modifier.width(10.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = Espresso100
+                ) {
+                    Text(
+                        text = value,
+                        fontFamily = JetBrainsMono,
+                        fontSize = 12.sp,
+                        color = Espresso700,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            if (showOpenInNew) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                    contentDescription = null,
+                    tint = Espresso400,
+                    modifier = Modifier.size(16.dp)
                 )
             }
-        }
-
-        if (value != null) {
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = value,
-                fontFamily = JetBrainsMono,
-                fontSize = 13.sp,
-                color = Espresso500
-            )
-        }
-
-        if (showOpenInNew) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                contentDescription = null,
-                tint = Espresso400,
-                modifier = Modifier.size(16.dp)
-            )
         }
     }
 }
 
 @Composable
-private fun SettingsSwitchRow(
+private fun SettingsSwitchCard(
     title: String,
+    shape: Shape,
     subtitle: String? = null,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
+            .clip(shape)
             .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontFamily = PlusJakartaSans,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = Espresso950
-            )
-            if (subtitle != null) {
-                Spacer(modifier = Modifier.height(2.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    fontFamily = Inter,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = Espresso700
+                    text = title,
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = Espresso950
                 )
+                if (subtitle != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        fontFamily = Inter,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = Espresso700
+                    )
+                }
             }
-        }
 
-        Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = SurfaceLowest,
-                checkedTrackColor = Espresso900,
-                uncheckedThumbColor = Espresso400,
-                uncheckedTrackColor = Espresso100,
-                uncheckedBorderColor = Espresso200
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = SurfaceLowest,
+                    checkedTrackColor = Espresso900,
+                    uncheckedThumbColor = SurfaceLowest,
+                    uncheckedTrackColor = Espresso100,
+                    uncheckedBorderColor = Color.Transparent
+                )
             )
-        )
+        }
     }
 }
 

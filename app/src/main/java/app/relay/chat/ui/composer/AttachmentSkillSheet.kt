@@ -3,14 +3,9 @@ package app.relay.chat.ui.composer
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,8 +25,6 @@ import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
@@ -41,35 +33,35 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.relay.chat.core.chat.Skills
+import app.relay.chat.ui.ChatViewModel
+import app.relay.chat.ui.components.ConnectedButtonItem
+import app.relay.chat.ui.components.ConnectedButtonLayout
+import app.relay.chat.ui.components.ExpressiveConnectedButtonGroup
 import app.relay.chat.ui.theme.BadgeDocx
 import app.relay.chat.ui.theme.BadgePdf
 import app.relay.chat.ui.theme.BadgePptx
 import app.relay.chat.ui.theme.BadgeXlsx
-import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso400
+import app.relay.chat.ui.theme.Espresso50
+import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso700
 import app.relay.chat.ui.theme.Espresso800
-import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Inter
+import app.relay.chat.ui.theme.JetBrainsMono
 import app.relay.chat.ui.theme.PlusJakartaSans
-import app.relay.chat.ui.theme.SurfaceLow
+import app.relay.chat.ui.theme.StatusStreaming
 import app.relay.chat.ui.theme.SurfaceLowest
 
 /**
- * Material 3 ModalBottomSheet on SurfaceLow (#FDFBF9).
- * - Top section: 3 rows with 36.dp Espresso100 rounded icon boxes:
- *   Take a photo, Choose photos, Attach a file (with subtitle "PDF, Word, slides, sheets, text").
- * - Bottom section: 1.dp Espresso100 divider with uppercase "CREATE A FILE" header
- *   and 5 tonal pills (Word, Slides, PDF, Sheets, Files) wired to skill selection.
+ * Material 3 Expressive ModalBottomSheet with animated Connected Button Groups for:
+ * - Attachment picker actions (Camera | Photos | File)
+ * - Multi-select file-creation skills (Word | Slides | PDF | Sheets | Files)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,12 +73,15 @@ fun AttachmentSkillSheet(
     activeSkills: Set<String>,
     onToggleSkill: (String) -> Unit,
     modifier: Modifier = Modifier,
+    pendingAttachmentCount: Int = 0,
+    maxAttachments: Int = ChatViewModel.MAX_PENDING_ATTACHMENTS,
+    maxSkills: Int = ChatViewModel.MAX_ACTIVE_SKILLS,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = SurfaceLow,
+        containerColor = Espresso50,
         dragHandle = {
             Surface(
                 modifier = Modifier.padding(vertical = 12.dp),
@@ -114,6 +109,9 @@ fun AttachmentSkillSheet(
             },
             activeSkills = activeSkills,
             onToggleSkill = onToggleSkill,
+            pendingAttachmentCount = pendingAttachmentCount,
+            maxAttachments = maxAttachments,
+            maxSkills = maxSkills,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
@@ -123,9 +121,8 @@ fun AttachmentSkillSheet(
 }
 
 /**
- * Standalone/reusable content for attachment and skill selection.
+ * Standalone/reusable content for attachment and skill selection using M3 Expressive Connected Button Groups.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AttachmentSkillContent(
     onTakePhoto: () -> Unit,
@@ -133,168 +130,188 @@ fun AttachmentSkillContent(
     onAttachFile: () -> Unit,
     activeSkills: Set<String>,
     onToggleSkill: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pendingAttachmentCount: Int = 0,
+    maxAttachments: Int = ChatViewModel.MAX_PENDING_ATTACHMENTS,
+    maxSkills: Int = ChatViewModel.MAX_ACTIVE_SKILLS
 ) {
+    val canAttachMore = pendingAttachmentCount < maxAttachments
+    val remainingSlots = (maxAttachments - pendingAttachmentCount).coerceAtLeast(0)
+    val canSelectMoreSkills = activeSkills.size < maxSkills
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 24.dp)
     ) {
-        // Top section: 3 attachment rows
-        AttachmentActionRow(
-            icon = Icons.Rounded.PhotoCamera,
-            title = "Take a photo",
-            onClick = onTakePhoto
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        AttachmentActionRow(
-            icon = Icons.Rounded.Image,
-            title = "Choose photos",
-            onClick = onChoosePhotos
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        AttachmentActionRow(
-            icon = Icons.Rounded.AttachFile,
-            title = "Attach a file",
-            subtitle = "PDF, Word, slides, sheets, text",
-            onClick = onAttachFile
-        )
-
-        // Divider
-        HorizontalDivider(
-            color = Espresso100,
-            thickness = 1.dp,
-            modifier = Modifier.padding(vertical = 16.dp)
-        )
-
-        // Bottom section: Create a File skills
-        Text(
-            text = "CREATE A FILE",
-            fontFamily = PlusJakartaSans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            letterSpacing = 0.08.em,
-            color = Espresso400,
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-        )
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val skillItems = listOf(
-                SkillPillItem(Skills.WORD, "Word", Icons.Rounded.Description, BadgeDocx),
-                SkillPillItem(Skills.SLIDES, "Slides", Icons.Rounded.Slideshow, BadgePptx),
-                SkillPillItem(Skills.PDF, "PDF", Icons.Rounded.PictureAsPdf, BadgePdf),
-                SkillPillItem(Skills.SHEETS, "Sheets", Icons.Rounded.TableChart, BadgeXlsx),
-                SkillPillItem(Skills.FILES, "Files", Icons.Rounded.Folder, Espresso700)
-            )
-
-            for (item in skillItems) {
-                val isSelected = activeSkills.contains(item.id)
-                Surface(
-                    onClick = { onToggleSkill(item.id) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) Espresso900 else Espresso100.copy(alpha = 0.8f),
-                    border = if (isSelected) BorderStroke(1.dp, Espresso900) else BorderStroke(1.dp, Espresso200),
-                    shadowElevation = if (isSelected) 1.dp else 0.dp
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = null,
-                            tint = if (isSelected) Color.White else item.color,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = item.label,
-                            fontFamily = PlusJakartaSans,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            color = if (isSelected) Color.White else Espresso900
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AttachmentActionRow(
-    icon: ImageVector,
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.Transparent,
-        modifier = modifier.fillMaxWidth()
-    ) {
+        // Section 1: Attachment Picker Connected Button Group
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 6.dp)
+                .padding(bottom = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 36.dp Espresso100 rounded icon box
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Espresso100),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Espresso800,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "ATTACH",
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 0.08.em,
+                color = Espresso500
+            )
+            if (pendingAttachmentCount > 0) {
                 Text(
-                    text = title,
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                    color = Espresso900
+                    text = "$pendingAttachmentCount/$maxAttachments",
+                    fontFamily = JetBrainsMono,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    color = if (canAttachMore) Espresso500 else StatusStreaming
                 )
-                if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        fontFamily = Inter,
-                        fontSize = 11.sp,
-                        color = Espresso400
-                    )
-                }
             }
         }
+
+        val attachmentItems = listOf(
+            ConnectedButtonItem(
+                id = "camera",
+                label = "Camera",
+                icon = Icons.Rounded.PhotoCamera,
+                iconTint = Espresso800,
+                enabled = canAttachMore,
+                onClick = onTakePhoto
+            ),
+            ConnectedButtonItem(
+                id = "photos",
+                label = "Photos",
+                icon = Icons.Rounded.Image,
+                iconTint = Espresso800,
+                enabled = canAttachMore,
+                onClick = onChoosePhotos
+            ),
+            ConnectedButtonItem(
+                id = "file",
+                label = "File",
+                icon = Icons.Rounded.AttachFile,
+                iconTint = Espresso800,
+                enabled = canAttachMore,
+                onClick = onAttachFile
+            )
+        )
+
+        ExpressiveConnectedButtonGroup(
+            items = attachmentItems,
+            layout = ConnectedButtonLayout.VERTICAL,
+            itemHeight = 72.dp,
+            outerCorner = 24.dp,
+            innerCorner = 8.dp,
+            pressedCorner = 16.dp,
+            fontSize = 12.5.sp,
+            unselectedContainerColor = SurfaceLowest
+        )
+
+        val attachHint = when {
+            !canAttachMore -> "Limit of $maxAttachments attachments reached · remove one to add more"
+            pendingAttachmentCount > 0 -> "$remainingSlots of $maxAttachments slots left · photos, PDF, Word, slides, sheets & text"
+            else -> "Up to $maxAttachments photos or documents · PDF, Word, slides, sheets & text"
+        }
+
+        Text(
+            text = attachHint,
+            fontFamily = Inter,
+            fontSize = 11.5.sp,
+            color = Espresso400,
+            modifier = Modifier.padding(start = 6.dp, top = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Section 2: Create a File Skills Connected Toggle Button Group (max 2)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp)
+                .padding(bottom = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "CREATE A FILE",
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 0.08.em,
+                color = Espresso500
+            )
+            Text(
+                text = if (activeSkills.isEmpty()) "Up to $maxSkills" else "${activeSkills.size}/$maxSkills selected",
+                fontFamily = JetBrainsMono,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp,
+                color = if (activeSkills.size >= maxSkills) Espresso700 else Espresso400
+            )
+        }
+
+        val skillItems = listOf(
+            ConnectedButtonItem(
+                id = Skills.WORD,
+                label = "Word",
+                icon = Icons.Rounded.Description,
+                iconTint = BadgeDocx,
+                isSelected = activeSkills.contains(Skills.WORD),
+                enabled = activeSkills.contains(Skills.WORD) || canSelectMoreSkills,
+                onClick = { onToggleSkill(Skills.WORD) }
+            ),
+            ConnectedButtonItem(
+                id = Skills.SLIDES,
+                label = "Slides",
+                icon = Icons.Rounded.Slideshow,
+                iconTint = BadgePptx,
+                isSelected = activeSkills.contains(Skills.SLIDES),
+                enabled = activeSkills.contains(Skills.SLIDES) || canSelectMoreSkills,
+                onClick = { onToggleSkill(Skills.SLIDES) }
+            ),
+            ConnectedButtonItem(
+                id = Skills.PDF,
+                label = "PDF",
+                icon = Icons.Rounded.PictureAsPdf,
+                iconTint = BadgePdf,
+                isSelected = activeSkills.contains(Skills.PDF),
+                enabled = activeSkills.contains(Skills.PDF) || canSelectMoreSkills,
+                onClick = { onToggleSkill(Skills.PDF) }
+            ),
+            ConnectedButtonItem(
+                id = Skills.SHEETS,
+                label = "Sheets",
+                icon = Icons.Rounded.TableChart,
+                iconTint = BadgeXlsx,
+                isSelected = activeSkills.contains(Skills.SHEETS),
+                enabled = activeSkills.contains(Skills.SHEETS) || canSelectMoreSkills,
+                onClick = { onToggleSkill(Skills.SHEETS) }
+            ),
+            ConnectedButtonItem(
+                id = Skills.FILES,
+                label = "Files",
+                icon = Icons.Rounded.Folder,
+                iconTint = Espresso700,
+                isSelected = activeSkills.contains(Skills.FILES),
+                enabled = activeSkills.contains(Skills.FILES) || canSelectMoreSkills,
+                onClick = { onToggleSkill(Skills.FILES) }
+            )
+        )
+
+        ExpressiveConnectedButtonGroup(
+            items = skillItems,
+            layout = ConnectedButtonLayout.VERTICAL,
+            itemHeight = 64.dp,
+            outerCorner = 22.dp,
+            innerCorner = 6.dp,
+            pressedCorner = 14.dp,
+            fontSize = 11.5.sp,
+            unselectedContainerColor = SurfaceLowest
+        )
     }
 }
-
-private data class SkillPillItem(
-    val id: String,
-    val label: String,
-    val icon: ImageVector,
-    val color: Color
-)
 
 /**
  * Helper to remember launchers for camera, photos, and file attachments.

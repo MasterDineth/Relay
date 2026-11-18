@@ -15,6 +15,8 @@ public final class RoutePrefs {
     public boolean selfEscalation = true;
     public Set<String> favorites = Collections.emptySet();
     public Set<String> blocked = Collections.emptySet();
+    public boolean autoRoute = true;
+    public String manualModel = "";
 
     public RoutePrefs() {}
 

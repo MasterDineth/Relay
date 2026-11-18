@@ -12,7 +12,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,14 +23,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,17 +51,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.relay.chat.ui.theme.CardShape
 import app.relay.chat.ui.theme.Espresso100
-import app.relay.chat.ui.theme.Espresso200
-import app.relay.chat.ui.theme.Espresso300
 import app.relay.chat.ui.theme.Espresso400
 import app.relay.chat.ui.theme.Espresso600
 import app.relay.chat.ui.theme.Espresso700
-import app.relay.chat.ui.theme.Espresso900
-import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.JetBrainsMono
 import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.StatusStreaming
-import app.relay.chat.ui.theme.StatusStreamingBorder
 import app.relay.chat.ui.theme.SurfaceLowest
 
 /**
@@ -114,24 +108,17 @@ fun ThoughtProcessCard(
         label = "BeadPingAlpha"
     )
 
-    val cardBorder = if (isActive) {
-        BorderStroke(1.dp, StatusStreamingBorder)
-    } else {
-        BorderStroke(1.dp, Espresso200)
-    }
-
     val cardBg = if (isActive) {
-        Color(0xFFFFFBEB).copy(alpha = 0.6f)
+        Color(0xFFFEF3C7).copy(alpha = 0.55f)
     } else {
         SurfaceLowest
     }
 
-    Surface(
+    Card(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
-        color = cardBg,
-        border = cardBorder,
-        shadowElevation = 0.5.dp
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Header bar
@@ -187,9 +174,8 @@ fun ThoughtProcessCard(
                         // Token count badge
                         if (tokenCount > 0 || isActive) {
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (isActive) Color(0xFFFEF3C7) else Espresso100,
-                                border = if (isActive) BorderStroke(0.5.dp, Color(0xFFFDE68A)) else null
+                                shape = CircleShape,
+                                color = if (isActive) Color(0xFFFEF3C7) else Espresso100
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -261,16 +247,14 @@ fun ThoughtProcessCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (isActive) Color(0xFFFEFAF7).copy(alpha = 0.8f) else Color(0xFFFEFAF7).copy(alpha = 0.5f))
+                        .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isActive) Color(0xFFFFFBEB).copy(alpha = 0.75f) else Espresso100.copy(alpha = 0.55f))
                 ) {
-                    HorizontalDivider(
-                        color = if (isActive) Color(0xFFFDE68A).copy(alpha = 0.6f) else Espresso100,
-                        thickness = 1.dp
-                    )
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Text(
                             text = reasoning,

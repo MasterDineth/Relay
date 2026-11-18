@@ -2,23 +2,28 @@ package app.relay.chat.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Theme (Warm Espresso)
-val Espresso50 = Color(0xFFFBF8F5) // Main canvas & top bar background
-val Espresso100 = Color(0xFFF5EFE8) // Tonal circular buttons, model selector pill, inactive filter chips, search inputs, active skill tag
-val Espresso200 = Color(0xFFEBDCD0) // 1.dp hairline borders, inactive switch tracks, dividers
-val Espresso300 = Color(0xFFDBC0AD) // Reasoning shimmer highlight, unstarred icon tint
-val Espresso400 = Color(0xFFB88E72) // Timestamps, subtle hints, focused composer border
-val Espresso500 = Color(0xFF94664A) // Blinking streaming caret, secondary warm accent
-val Espresso600 = Color(0xFF6D4C41) // primaryContainer
-val Espresso700 = Color(0xFF5D4037) // Secondary text and icon tint
-val Espresso800 = Color(0xFF4E342E) // Pressed tonal states
-val Espresso900 = Color(0xFF3E2723) // User message bubble fill, primary pill buttons, active filter chips, checked switch tracks
-val Espresso950 = Color(0xFF231512) // Primary headings & high-contrast body text
+// Light Theme (Warm Espresso — Material 3 Expressive Standard Contrast)
+val Espresso50 = Color(0xFFF7F2EC) // Main warm canvas providing crisp separation for white cards & soft glass
+val Espresso100 = Color(0xFFEFE6DC) // SurfaceContainer: tonal pills, search inputs, inactive connected segments
+val Espresso200 = Color(0xFFE4D5C7) // SurfaceContainerHigh: inactive switch tracks, subtle highlights
+val Espresso300 = Color(0xFFD4BFA9) // SurfaceContainerHighest: shimmer highlight, unstarred tint
+val Espresso400 = Color(0xFF7B5E4E) // Accessible muted text: placeholders, timestamps, hints (>= 4.5:1 Standard Contrast)
+val Espresso500 = Color(0xFF6D4C3B) // Secondary accent, blinking caret, route subtitles (>= 5.5:1 Standard Contrast)
+val Espresso600 = Color(0xFF5D4037) // primaryContainer
+val Espresso700 = Color(0xFF4E342E) // onSurfaceVariant: secondary body text and icon tint (>= 8.5:1)
+val Espresso800 = Color(0xFF3F2924) // Pressed / high-emphasis tonal icon & text state
+val Espresso900 = Color(0xFF36201C) // Primary fill: user bubbles, active connected segments, primary pill CTAs
+val Espresso950 = Color(0xFF1E110E) // onSurface: primary headings & high-contrast body text
 
-val SurfaceLowest = Color(0xFFFFFFFF) // Composer pill, starter cards, completed thought cards, document cards, model modal
-val SurfaceLow = Color(0xFFFDFBF9) // Navigation drawer & attachment sheet background
-val SecondaryContainer = Color(0xFFFED7CA)
-val OnSecondaryContainer = Color(0xFF795C51)
+val SurfaceLowest = Color(0xFFFFFFFF) // Elevated cards, combined card list items, focused glass core
+val SurfaceLow = Color(0xFFFBF8F4) // SurfaceContainerLow
+val SecondaryContainer = Color(0xFFF8CFC0) // Expressive warm terracotta container
+val OnSecondaryContainer = Color(0xFF543326) // Accessible Standard Contrast foreground on SecondaryContainer
+
+// Soft Glass Backdrop Tokens (calibrated for >= 4.5:1 Standard Contrast over both dark code and light canvas)
+val SoftGlassTint = Color(0xFFF4EDE5)
+val SoftGlassElevatedTint = Color(0xFFFCFAF7)
+val SoftGlassSheenTop = Color(0xFFFFFFFF)
 
 // Dark Theme (Dark Roast Espresso)
 val DarkCanvas = Color(0xFF16100E)

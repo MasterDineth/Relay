@@ -1,18 +1,29 @@
 package app.relay.chat.ui
 
+import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,19 +32,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.relay.chat.RelayApp
 import app.relay.chat.data.Att
-import app.relay.chat.ui.chat.MessageTimeline
 import app.relay.chat.ui.composer.AttachmentSkillSheet
-import app.relay.chat.ui.composer.FloatingComposerDock
 import app.relay.chat.ui.composer.rememberAttachmentLaunchers
 import app.relay.chat.ui.drawer.NavigationDrawerContent
 import app.relay.chat.ui.model.ModelSelectionSheet
 import app.relay.chat.ui.onboarding.OnboardingScreen
 import app.relay.chat.ui.settings.SettingsScreen
+import app.relay.chat.ui.theme.Espresso900
+import app.relay.chat.ui.theme.Espresso950
+import app.relay.chat.ui.theme.JetBrainsMono
+import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.RelayTheme
 import kotlinx.coroutines.launch
 
@@ -64,6 +81,7 @@ fun RelayAppRoot(
         val app = remember { RelayApp.get(context) }
         var isOnboarded by remember { mutableStateOf(!app.secure.key.isNullOrBlank()) }
         var currentScreen by remember { mutableStateOf(AppNavScreen.CHAT) }
+        var previewDialogData by remember { mutableStateOf<Pair<String, String>?>(null) }
 
         if (!isOnboarded) {
             OnboardingScreen(
@@ -73,6 +91,9 @@ fun RelayAppRoot(
         }
 
         if (currentScreen == AppNavScreen.SETTINGS) {
+            BackHandler {
+                currentScreen = AppNavScreen.CHAT
+            }
             SettingsScreen(
                 onNavigateBack = { currentScreen = AppNavScreen.CHAT }
             )
@@ -93,19 +114,77 @@ fun RelayAppRoot(
             onPhotosPicked = { uris ->
                 viewModel.addUris(uris, object : ChatViewModel.AddCallback {
                     override fun onAdded(att: Att) {}
-                    override fun onRejected(name: String, reason: String) {}
+                    override fun onRejected(name: String, reason: String) {
+                        Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
+                    }
                 })
             },
             onFilesPicked = { uris ->
                 viewModel.addUris(uris, object : ChatViewModel.AddCallback {
                     override fun onAdded(att: Att) {}
-                    override fun onRejected(name: String, reason: String) {}
+                    override fun onRejected(name: String, reason: String) {
+                        Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
+                    }
                 })
             }
         )
 
+        // Predictive back gesture hooks
+        val hasActiveConversation = !chatState.isEmptyHome && chatState.messages.isNotEmpty()
+        val isSheetOpen = isModelSheetOpen || isAttachmentSheetOpen
+        val isDrawerOpen = drawerState.isOpen
+        val isPreviewOpen = previewDialogData != null
+
+        BackHandler(
+            enabled = isSheetOpen || isDrawerOpen || currentScreen != AppNavScreen.CHAT || isPreviewOpen || hasActiveConversation || chatState.activeSkills.isNotEmpty() || inputText.isNotEmpty()
+        ) {
+            when {
+                isPreviewOpen -> {
+                    previewDialogData = null
+                }
+                isModelSheetOpen -> {
+                    isModelSheetOpen = false
+                }
+                isAttachmentSheetOpen -> {
+                    isAttachmentSheetOpen = false
+                }
+                isDrawerOpen -> {
+                    coroutineScope.launch { drawerState.close() }
+                }
+                currentScreen != AppNavScreen.CHAT -> {
+                    currentScreen = AppNavScreen.CHAT
+                }
+                chatState.activeSkills.isNotEmpty() -> {
+                    viewModel.clearSkills()
+                }
+                inputText.isNotEmpty() -> {
+                    inputText = ""
+                }
+                hasActiveConversation -> {
+                    viewModel.startDraft()
+                }
+            }
+        }
+
+        // Animated backdrop blur
+        val drawerOpenFraction by animateFloatAsState(
+            targetValue = if (drawerState.isOpen || drawerState.targetValue == DrawerValue.Open) 1f else 0f,
+            label = "drawerBlur"
+        )
+        val sheetBlurRadius by animateDpAsState(
+            targetValue = if (isSheetOpen) 10.dp else 0.dp,
+            label = "sheetBlur"
+        )
+        val totalBlurRadius = ((drawerOpenFraction.coerceAtLeast(0f) * 12).dp + sheetBlurRadius.coerceAtLeast(0.dp)).coerceAtLeast(0.dp)
+        val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && totalBlurRadius > 0.dp) {
+            Modifier.blur(totalBlurRadius)
+        } else {
+            Modifier
+        }
+
         ModalNavigationDrawer(
             drawerState = drawerState,
+            scrimColor = Espresso950.copy(alpha = 0.4f),
             drawerContent = {
                 NavigationDrawerContent(
                     chatState = chatState,
@@ -120,64 +199,51 @@ fun RelayAppRoot(
                 )
             }
         ) {
-            Scaffold(
-                topBar = {
-                    TopChatBar(
-                        modelTitle = modelSheetState.displayRouteName,
-                        isStreaming = chatState.isGenerating,
-                        onMenuClick = { coroutineScope.launch { drawerState.open() } },
-                        onModelSelectorClick = { isModelSheetOpen = true },
-                        onNewChatClick = { viewModel.startDraft() }
-                    )
-                },
-                bottomBar = {
-                    FloatingComposerDock(
-                        inputText = inputText,
-                        onInputChange = { inputText = it },
-                        onSend = { text ->
-                            if (text.isNotBlank() || chatState.pendingAttachments.isNotEmpty()) {
-                                viewModel.send(text)
-                                inputText = ""
-                            }
-                        },
-                        onStop = { viewModel.stop() },
-                        isGenerating = chatState.isGenerating,
-                        activeSkills = chatState.activeSkills,
-                        onRemoveSkill = { viewModel.toggleSkill(it) },
-                        pendingAttachments = chatState.pendingAttachments,
-                        onRemoveAttachment = { viewModel.removeAttachment(it) },
-                        isAttachmentSheetOpen = isAttachmentSheetOpen,
-                        onToggleAttachmentSheet = { isAttachmentSheetOpen = !isAttachmentSheetOpen },
-                        isRecordingVoice = chatState.isRecordingVoice,
-                        onVoiceClick = { /* Dictation toggle */ }
-                    )
-                },
-                containerColor = MaterialTheme.colorScheme.background
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    if (chatState.isEmptyHome) {
-                        HomeEmptyState(
-                            onPromptSelected = { prompt ->
-                                inputText = prompt
-                            }
-                        )
-                    } else {
-                        MessageTimeline(
-                            messages = chatState.messages,
-                            isStreaming = chatState.isGenerating,
-                            onRegenerate = { viewModel.regenerate(it, false) },
-                            onDelete = { viewModel.deleteFrom(it) },
-                            onExportArtifact = { msgId, type ->
-                                viewModel.exportMessage(msgId, type, onDone = {}, onError = {})
-                            }
-                        )
+            ChatScreen(
+                chatState = chatState,
+                inputText = inputText,
+                onInputChange = { inputText = it },
+                onSend = { text ->
+                    if (text.isNotBlank() || chatState.pendingAttachments.isNotEmpty()) {
+                        viewModel.send(text)
+                        inputText = ""
                     }
-                }
-            }
+                },
+                onStop = { viewModel.stop() },
+                onPromptSelected = { prompt ->
+                    inputText = prompt
+                },
+                onMenuClick = { coroutineScope.launch { drawerState.open() } },
+                onModelSelectorClick = { isModelSheetOpen = true },
+                onNewChatClick = { viewModel.startDraft() },
+                onRegenerate = { viewModel.regenerate(it, false) },
+                onDelete = { viewModel.deleteFrom(it) },
+                onExportArtifact = { msgId, type ->
+                    viewModel.exportMessage(msgId, type, onDone = {}, onError = {})
+                },
+                onDownloadArtifact = { fileName, att, msgId, fileType ->
+                    viewModel.downloadArtifact(fileName, att, msgId, fileType)
+                },
+                onPreviewArtifact = { fileName, att, msgId, fileType ->
+                    viewModel.previewArtifact(
+                        fileName = fileName,
+                        att = att,
+                        msgId = msgId,
+                        fileType = fileType,
+                        onFallbackPreview = { title, content ->
+                            previewDialogData = Pair(title, content)
+                        }
+                    )
+                },
+                onRemoveSkill = { viewModel.toggleSkill(it) },
+                onRemoveAttachment = { viewModel.removeAttachment(it) },
+                isAttachmentSheetOpen = isAttachmentSheetOpen,
+                onToggleAttachmentSheet = { isAttachmentSheetOpen = !isAttachmentSheetOpen },
+                onVoiceClick = { /* Dictation toggle */ },
+                isModelSheetOpen = isModelSheetOpen,
+                forceShowSystemBars = isDrawerOpen || isSheetOpen || isPreviewOpen,
+                modifier = blurModifier
+            )
 
             if (isAttachmentSheetOpen) {
                 AttachmentSkillSheet(
@@ -186,7 +252,8 @@ fun RelayAppRoot(
                     onChoosePhotos = { launchers.launchPhotos() },
                     onAttachFile = { launchers.launchFiles() },
                     activeSkills = chatState.activeSkills,
-                    onToggleSkill = { viewModel.toggleSkill(it) }
+                    onToggleSkill = { viewModel.toggleSkill(it) },
+                    pendingAttachmentCount = chatState.pendingAttachments.size
                 )
             }
 
@@ -199,13 +266,49 @@ fun RelayAppRoot(
                     onToggleStepUp = { viewModel.setStepUpWhenNeeded(it) },
                     onToggleAllowPaid = { viewModel.setAllowPaidModels(it) },
                     onApplyAutoRouting = {
-                        viewModel.selectModelTab(ModelSheetTab.AUTO)
+                        viewModel.applyAutoRouting()
                     },
                     onSearchQueryChange = { viewModel.setModelSearchQuery(it) },
                     onSelectFilter = { viewModel.setModelFilter(it) },
                     onSelectManualModel = { viewModel.selectManualModel(it) },
                     onToggleStarModel = { viewModel.toggleStarredModel(it) },
                     onRefreshCatalog = { viewModel.refreshModels() }
+                )
+            }
+
+            if (previewDialogData != null) {
+                val (title, content) = previewDialogData!!
+                AlertDialog(
+                    onDismissRequest = { previewDialogData = null },
+                    title = {
+                        Text(
+                            text = title,
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                    },
+                    text = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 400.dp)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            Text(
+                                text = content,
+                                fontFamily = JetBrainsMono,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                color = Espresso950
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { previewDialogData = null }) {
+                            Text("Close", color = Espresso900, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 )
             }
         }

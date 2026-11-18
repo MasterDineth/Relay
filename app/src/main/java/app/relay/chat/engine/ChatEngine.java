@@ -446,16 +446,19 @@ public final class ChatEngine {
             in.prevComplexity = prevComplexity;
             in.fileSkill = !skills.isEmpty();
             TaskProfile p = TaskProfiler.profile(in, prefs.routePrefs());
-            if (!chat.isAuto() && escalateFirst) p.tier = Tier.DEEP;
+            boolean isManual = !chat.isAuto() || (!prefs.autoRoute() && !prefs.manualModel().isEmpty());
+            if (isManual && escalateFirst) p.tier = Tier.DEEP;
             return p;
         }
 
         void chooseFirstDecision() {
             long now = System.currentTimeMillis();
-            if (!chat.isAuto()) {
-                ModelInfo mi = models.find(chat.manualModel);
-                String label = mi != null ? mi.shortName() : prettify(chat.manualModel);
-                decision = new RouteDecision(chat.manualModel, new ArrayList<String>(), profile.tier, false,
+            boolean isManual = !chat.isAuto() || (!prefs.autoRoute() && !prefs.manualModel().isEmpty());
+            String targetModel = !chat.isAuto() ? chat.manualModel : prefs.manualModel();
+            if (isManual && !targetModel.isEmpty()) {
+                ModelInfo mi = models.find(targetModel);
+                String label = mi != null ? mi.shortName() : prettify(targetModel);
+                decision = new RouteDecision(targetModel, new ArrayList<String>(), profile.tier, false,
                         Arrays.asList("Chosen by you"), label, mi != null && mi.supportsReasoning());
             } else if (escalateFirst && prev != null) {
                 tried.add(prev.primary);

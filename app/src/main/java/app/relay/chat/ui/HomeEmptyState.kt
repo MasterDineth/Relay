@@ -7,18 +7,20 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.IntegrationInstructions
@@ -40,6 +41,8 @@ import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.SubdirectoryArrowRight
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,9 +56,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,7 +69,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.relay.chat.ui.theme.BadgeShape
 import app.relay.chat.ui.theme.Espresso100
-import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso300
 import app.relay.chat.ui.theme.Espresso400
 import app.relay.chat.ui.theme.Espresso500
@@ -79,6 +83,7 @@ import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.SecondaryContainer
 import app.relay.chat.ui.theme.StarterCardShape
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.expressiveGroupItemShape
 import java.util.Calendar
 
 /**
@@ -127,14 +132,6 @@ val defaultStarterCards = listOf(
         icon = Icons.Rounded.Terminal,
         iconBackground = Espresso100,
         iconTint = Espresso700
-    ),
-    StarterCardItem(
-        title = "AI system architecture & spec",
-        description = "Distributed multi-tenant shard topology",
-        prompt = "Draft a comprehensive AI system architecture specification document for high-throughput WebSocket message relays",
-        icon = Icons.Rounded.AccountTree,
-        iconBackground = SecondaryContainer,
-        iconTint = OnSecondaryContainer
     )
 )
 
@@ -219,13 +216,13 @@ fun RelayOrb(
     )
 
     Box(
-        modifier = modifier.size(92.dp),
+        modifier = modifier.size(84.dp),
         contentAlignment = Alignment.Center
     ) {
         // Living Pulse Halo
         Box(
             modifier = Modifier
-                .size(92.dp)
+                .size(84.dp)
                 .graphicsLayer {
                     scaleX = haloScale
                     scaleY = haloScale
@@ -246,7 +243,7 @@ fun RelayOrb(
         // Tactile Gradient Core Ring
         Box(
             modifier = Modifier
-                .size(80.dp)
+                .size(72.dp)
                 .clip(CircleShape)
                 .background(
                     brush = Brush.linearGradient(
@@ -287,7 +284,7 @@ fun RelayOrb(
                 // Geometric Concentric Rings and Crosshair Lines
                 Canvas(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(42.dp)
                         .graphicsLayer {
                             rotationZ = coreRotation
                         }
@@ -296,29 +293,24 @@ fun RelayOrb(
                     val center = Offset(size.width / 2f, size.height / 2f)
                     val maxRadius = size.minDimension / 2f
 
-                    // Faint outer circle
                     drawCircle(
                         color = Espresso600.copy(alpha = 0.12f),
                         radius = maxRadius * 0.92f,
                         center = center
                     )
-                    // Mid circle
                     drawCircle(
                         color = Espresso600.copy(alpha = 0.22f),
                         radius = maxRadius * 0.58f,
                         center = center
                     )
-                    // Center bead
                     drawCircle(
                         color = Espresso900,
                         radius = maxRadius * 0.24f,
                         center = center
                     )
 
-                    // 4 Crosshair Tick Marks
                     val tickLength = maxRadius * 0.18f
 
-                    // Top
                     drawLine(
                         color = Espresso600.copy(alpha = 0.7f),
                         start = Offset(center.x, center.y - maxRadius * 0.92f),
@@ -326,7 +318,6 @@ fun RelayOrb(
                         strokeWidth = strokeWidth,
                         cap = StrokeCap.Round
                     )
-                    // Bottom
                     drawLine(
                         color = Espresso600.copy(alpha = 0.7f),
                         start = Offset(center.x, center.y + maxRadius * 0.92f - tickLength),
@@ -334,7 +325,6 @@ fun RelayOrb(
                         strokeWidth = strokeWidth,
                         cap = StrokeCap.Round
                     )
-                    // Left
                     drawLine(
                         color = Espresso600.copy(alpha = 0.7f),
                         start = Offset(center.x - maxRadius * 0.92f, center.y),
@@ -342,7 +332,6 @@ fun RelayOrb(
                         strokeWidth = strokeWidth,
                         cap = StrokeCap.Round
                     )
-                    // Right
                     drawLine(
                         color = Espresso600.copy(alpha = 0.7f),
                         start = Offset(center.x + maxRadius * 0.92f - tickLength, center.y),
@@ -354,15 +343,14 @@ fun RelayOrb(
             }
         }
 
-        // Subtle Dynamic Status Bead at Bottom-Right
+        // Subtle Dynamic Status Bead at Bottom-Right (concentric circles, no hard border)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 4.dp, bottom = 4.dp)
+                .padding(end = 3.dp, bottom = 3.dp)
                 .size(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            // Pulse ping wave
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -374,21 +362,27 @@ fun RelayOrb(
                     .background(SecondaryContainer, shape = CircleShape)
             )
 
-            // Solid core bead
             Box(
                 modifier = Modifier
-                    .size(13.dp)
+                    .size(15.dp)
                     .clip(CircleShape)
-                    .background(Espresso900)
-                    .border(BorderStroke(1.5.dp, SurfaceLowest), CircleShape),
+                    .background(SurfaceLowest),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = SecondaryContainer,
-                    modifier = Modifier.size(7.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(Espresso900),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = SecondaryContainer,
+                        modifier = Modifier.size(7.dp)
+                    )
+                }
             }
         }
     }
@@ -413,15 +407,15 @@ fun GreetingHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = greeting,
             fontFamily = PlusJakartaSans,
             fontWeight = FontWeight.Bold,
-            fontSize = 28.sp,
-            lineHeight = 34.sp,
+            fontSize = 26.sp,
+            lineHeight = 32.sp,
             letterSpacing = (-0.02).em,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
@@ -431,30 +425,33 @@ fun GreetingHeader(
             text = "What would you like to craft today? Relay adapts its reasoning depth seamlessly across all models.",
             fontFamily = Inter,
             fontWeight = FontWeight.Normal,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
+            fontSize = 14.5.sp,
+            lineHeight = 21.sp,
             color = Espresso700,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 500.dp)
+            modifier = Modifier.widthIn(max = 480.dp)
         )
     }
 }
 
 /**
- * Individual starter prompt card with 36.dp tonal icon badge and 24.dp rounded corners.
+ * Individual starter prompt card in Material 3 Expressive surface styling (no hard outline).
  */
 @Composable
 fun StarterCard(
     item: StarterCardItem,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shape: Shape = StarterCardShape
 ) {
-    Surface(
+    Card(
         onClick = onClick,
-        shape = StarterCardShape,
-        color = SurfaceLowest,
-        border = BorderStroke(1.dp, Espresso200),
-        shadowElevation = 0.5.dp,
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = SurfaceLowest,
+            contentColor = Espresso950
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
     ) {
         Row(
@@ -463,7 +460,6 @@ fun StarterCard(
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 36.dp tonal icon badge with RoundedCornerShape(14.dp)
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -520,7 +516,9 @@ fun StarterCard(
 }
 
 /**
- * Responsive 2-column grid of starter cards adapting cleanly to compact and medium screen widths.
+ * Responsive Material 3 Expressive combined card list for starter prompts.
+ * On compact screens renders as a segmented grouped card list with tight 2.dp gaps;
+ * on wider screens adapts into a clean 2-column card grid.
  */
 @Composable
 fun StarterCardsGrid(
@@ -534,18 +532,19 @@ fun StarterCardsGrid(
         if (isTwoColumns) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val rows = cards.chunked(2)
                 for (rowCards in rows) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         for (card in rowCards) {
                             StarterCard(
                                 item = card,
                                 onClick = { onPromptSelected(card.prompt) },
+                                shape = StarterCardShape,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -558,12 +557,18 @@ fun StarterCardsGrid(
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                for (card in cards) {
+                cards.forEachIndexed { index, card ->
                     StarterCard(
                         item = card,
                         onClick = { onPromptSelected(card.prompt) },
+                        shape = expressiveGroupItemShape(
+                            index = index,
+                            count = cards.size,
+                            outerRadius = 22.dp,
+                            innerRadius = 6.dp
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -573,7 +578,7 @@ fun StarterCardsGrid(
 }
 
 /**
- * Individual quick-action skill chip.
+ * Individual quick-action tonal skill chip (borderless Material 3 Expressive pill).
  */
 @Composable
 fun SkillChip(
@@ -585,8 +590,8 @@ fun SkillChip(
         onClick = onClick,
         shape = CircleShape,
         color = Espresso100,
-        border = BorderStroke(1.dp, Espresso200),
-        shadowElevation = 0.5.dp,
+        border = null,
+        shadowElevation = 0.dp,
         modifier = modifier
     ) {
         Row(
@@ -638,95 +643,107 @@ fun SkillChipsRow(
 
 /**
  * Complete Home Empty State Composable:
- * - Animated RelayOrb
- * - Dynamic Greeting Header
- * - Responsive 2-column Starter Cards Grid
- * - Horizontal Flow Row of Quick-Action Skill Chips
+ * Respects top header and bottom composer safe area via contentPadding so neither bar obstructs the body.
  */
 @Composable
 fun HomeEmptyState(
     onPromptSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     cards: List<StarterCardItem> = defaultStarterCards,
     skillChips: List<SkillChipItem> = defaultSkillChips
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        contentAlignment = Alignment.TopCenter
+    val layoutDirection = LocalLayoutDirection.current
+    val topPad = contentPadding.calculateTopPadding()
+    val bottomPad = contentPadding.calculateBottomPadding()
+    val startPad = contentPadding.calculateStartPadding(layoutDirection)
+    val endPad = contentPadding.calculateEndPadding(layoutDirection)
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize()
     ) {
+        val minContentHeight = (maxHeight - topPad - bottomPad).coerceAtLeast(0.dp)
+
         Column(
             modifier = Modifier
-                .widthIn(max = 720.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 20.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    top = topPad,
+                    bottom = bottomPad,
+                    start = startPad,
+                    end = endPad
+                ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Custom animated RelayOrb
-            RelayOrb()
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Greeting header branded for Relay
-            GreetingHeader()
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Section label: Suggested Exploration
-            Row(
+            Column(
                 modifier = Modifier
+                    .widthIn(max = 720.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .defaultMinSize(minHeight = minContentHeight)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = "SUGGESTED EXPLORATION",
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.06.em,
-                    color = Espresso700
-                )
+                RelayOrb()
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                GreetingHeader()
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Section label: Suggested Exploration
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SubdirectoryArrowRight,
-                        contentDescription = null,
-                        tint = Espresso400,
-                        modifier = Modifier.size(12.dp)
-                    )
                     Text(
-                        text = "Tap to compose",
-                        fontFamily = JetBrainsMono,
+                        text = "SUGGESTED EXPLORATION",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
-                        color = Espresso400
+                        letterSpacing = 0.06.em,
+                        color = Espresso700
                     )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SubdirectoryArrowRight,
+                            contentDescription = null,
+                            tint = Espresso400,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = "Tap to compose",
+                            fontFamily = JetBrainsMono,
+                            fontSize = 11.sp,
+                            color = Espresso400
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Material 3 Expressive combined card list of 3 starter cards
+                StarterCardsGrid(
+                    cards = cards,
+                    onPromptSelected = onPromptSelected
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Horizontal flow row of quick-action skill chips
+                SkillChipsRow(
+                    skillChips = skillChips,
+                    onPromptSelected = onPromptSelected
+                )
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Responsive 2-column grid of 4 starter cards
-            StarterCardsGrid(
-                cards = cards,
-                onPromptSelected = onPromptSelected
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Horizontal flow row of 3 quick-action skill chips
-            SkillChipsRow(
-                skillChips = skillChips,
-                onPromptSelected = onPromptSelected
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }

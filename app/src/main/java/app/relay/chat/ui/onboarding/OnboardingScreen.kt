@@ -8,7 +8,6 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +32,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -141,12 +142,11 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // API Key Input Card
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = SurfaceLowest,
-                border = BorderStroke(1.dp, Espresso200),
-                shadowElevation = 1.dp,
+            // API Key Input Material 3 Card (borderless)
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -168,7 +168,7 @@ fun OnboardingScreen(
                             color = Espresso400
                         )
 
-                        // Paste from Clipboard Button
+                        // Paste from Clipboard Tonal Pill (borderless)
                         Surface(
                             onClick = {
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -180,7 +180,7 @@ fun OnboardingScreen(
                             },
                             shape = CircleShape,
                             color = Espresso100,
-                            border = BorderStroke(1.dp, Espresso200)
+                            border = null
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
