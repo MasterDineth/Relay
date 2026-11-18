@@ -3,9 +3,7 @@ package app.relay.chat.ui.composer
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +28,9 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -43,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,20 +56,19 @@ import app.relay.chat.ui.theme.BadgeXlsx
 import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso400
+import app.relay.chat.ui.theme.Espresso50
+import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso700
 import app.relay.chat.ui.theme.Espresso800
 import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.PlusJakartaSans
-import app.relay.chat.ui.theme.SurfaceLow
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.expressiveGroupItemShape
 
 /**
- * Material 3 ModalBottomSheet on SurfaceLow (#FDFBF9).
- * - Top section: 3 rows with 36.dp Espresso100 rounded icon boxes:
- *   Take a photo, Choose photos, Attach a file (with subtitle "PDF, Word, slides, sheets, text").
- * - Bottom section: 1.dp Espresso100 divider with uppercase "CREATE A FILE" header
- *   and 5 tonal pills (Word, Slides, PDF, Sheets, Files) wired to skill selection.
+ * Material 3 Expressive ModalBottomSheet with borderless Combined Card List for attachment actions
+ * and tonal stadium pills for file-creation skills.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +85,7 @@ fun AttachmentSkillSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = SurfaceLow,
+        containerColor = Espresso50,
         dragHandle = {
             Surface(
                 modifier = Modifier.padding(vertical = 12.dp),
@@ -140,36 +139,35 @@ fun AttachmentSkillContent(
             .fillMaxWidth()
             .padding(bottom = 24.dp)
     ) {
-        // Top section: 3 attachment rows
-        AttachmentActionRow(
-            icon = Icons.Rounded.PhotoCamera,
-            title = "Take a photo",
-            onClick = onTakePhoto
-        )
+        // Top section: Combined Card List of 3 attachment actions
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            AttachmentActionCard(
+                icon = Icons.Rounded.PhotoCamera,
+                title = "Take a photo",
+                shape = expressiveGroupItemShape(0, 3, outerRadius = 20.dp, innerRadius = 6.dp),
+                onClick = onTakePhoto
+            )
 
-        Spacer(modifier = Modifier.height(4.dp))
+            AttachmentActionCard(
+                icon = Icons.Rounded.Image,
+                title = "Choose photos",
+                shape = expressiveGroupItemShape(1, 3, outerRadius = 20.dp, innerRadius = 6.dp),
+                onClick = onChoosePhotos
+            )
 
-        AttachmentActionRow(
-            icon = Icons.Rounded.Image,
-            title = "Choose photos",
-            onClick = onChoosePhotos
-        )
+            AttachmentActionCard(
+                icon = Icons.Rounded.AttachFile,
+                title = "Attach a file",
+                subtitle = "PDF, Word, slides, sheets, text",
+                shape = expressiveGroupItemShape(2, 3, outerRadius = 20.dp, innerRadius = 6.dp),
+                onClick = onAttachFile
+            )
+        }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        AttachmentActionRow(
-            icon = Icons.Rounded.AttachFile,
-            title = "Attach a file",
-            subtitle = "PDF, Word, slides, sheets, text",
-            onClick = onAttachFile
-        )
-
-        // Divider
-        HorizontalDivider(
-            color = Espresso100,
-            thickness = 1.dp,
-            modifier = Modifier.padding(vertical = 16.dp)
-        )
+        Spacer(modifier = Modifier.height(18.dp))
 
         // Bottom section: Create a File skills
         Text(
@@ -178,8 +176,8 @@ fun AttachmentSkillContent(
             fontWeight = FontWeight.Bold,
             fontSize = 11.sp,
             letterSpacing = 0.08.em,
-            color = Espresso400,
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
+            color = Espresso500,
+            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)
         )
 
         FlowRow(
@@ -199,13 +197,13 @@ fun AttachmentSkillContent(
                 val isSelected = activeSkills.contains(item.id)
                 Surface(
                     onClick = { onToggleSkill(item.id) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) Espresso900 else Espresso100,
-                    border = if (isSelected) BorderStroke(1.dp, Espresso900) else null,
-                    shadowElevation = 1.dp
+                    shape = CircleShape,
+                    color = if (isSelected) Espresso900 else SurfaceLowest,
+                    border = null,
+                    shadowElevation = 0.dp
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -219,7 +217,7 @@ fun AttachmentSkillContent(
                             text = item.label,
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             color = if (isSelected) Color.White else Espresso900
                         )
                     }
@@ -230,29 +228,30 @@ fun AttachmentSkillContent(
 }
 
 @Composable
-private fun AttachmentActionRow(
+private fun AttachmentActionCard(
     icon: ImageVector,
     title: String,
+    shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null
 ) {
-    Surface(
+    Card(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.Transparent,
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 36.dp Espresso100 rounded icon box
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(38.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Espresso100),
                 contentAlignment = Alignment.Center
@@ -261,7 +260,7 @@ private fun AttachmentActionRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = Espresso800,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
 
@@ -271,7 +270,7 @@ private fun AttachmentActionRow(
                 Text(
                     text = title,
                     fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
                     color = Espresso900
                 )
@@ -280,7 +279,7 @@ private fun AttachmentActionRow(
                     Text(
                         text = subtitle,
                         fontFamily = Inter,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         color = Espresso400
                     )
                 }

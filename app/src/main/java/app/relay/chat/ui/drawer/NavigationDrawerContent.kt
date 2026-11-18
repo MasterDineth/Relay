@@ -1,12 +1,10 @@
 package app.relay.chat.ui.drawer
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,12 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -34,9 +33,10 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -64,8 +65,8 @@ import app.relay.chat.data.Chat
 import app.relay.chat.ui.ChatUiState
 import app.relay.chat.ui.ChatViewModel
 import app.relay.chat.ui.theme.Espresso100
-import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso400
+import app.relay.chat.ui.theme.Espresso50
 import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso600
 import app.relay.chat.ui.theme.Espresso700
@@ -74,19 +75,20 @@ import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Espresso950
 import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.JetBrainsMono
+import app.relay.chat.ui.theme.OnSecondaryContainer
 import app.relay.chat.ui.theme.PlusJakartaSans
+import app.relay.chat.ui.theme.SecondaryContainer
+import app.relay.chat.ui.theme.StatusOnline
 import app.relay.chat.ui.theme.StatusStreaming
-import app.relay.chat.ui.theme.SurfaceLow
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.expressiveGroupItemShape
 
 /**
- * ModalNavigationDrawer content sheet on SurfaceLow (#FDFBF9), width 320.dp:
- * - Header: 32.dp Espresso900 rounded-xl "R" logo badge, "Relay" bold 16.sp title, circular X close button.
- * - User Profile Card: #FBF8F5 background with top/bottom 1.dp Espresso100 dividers, 44.dp warm gradient avatar,
- *   user initials, user name, OpenRouter status, and amber PRO badge.
- * - New Chat & Search: Full-width Espresso900 "New chat" 46.dp pill + borderless Espresso100 40.dp search bar.
- * - Grouped History List: TODAY, YESTERDAY, EARLIER headers, 16.dp rounded chat rows with message icon, title, relative time.
- * - Pinned Quota & Settings Footer: top 1.dp divider, emerald dot + "<N> requests today", and Settings button.
+ * Material 3 Expressive ModalNavigationDrawer content sheet:
+ * - Zero hard outlines or hairline dividers.
+ * - Elevated tonal Material Card for user profile.
+ * - Combined/segmented Material 3 Expressive Card Lists for chat history groups (TODAY, YESTERDAY, EARLIER).
+ * - Combined 2-part Material 3 Expressive footer card for quota & Settings.
  */
 @Composable
 fun NavigationDrawerContent(
@@ -105,7 +107,7 @@ fun NavigationDrawerContent(
     var renameText by remember { mutableStateOf("") }
 
     ModalDrawerSheet(
-        drawerContainerColor = SurfaceLow,
+        drawerContainerColor = Espresso50,
         drawerContentColor = Espresso950,
         modifier = modifier
             .fillMaxHeight()
@@ -117,7 +119,7 @@ fun NavigationDrawerContent(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Header: 32.dp Espresso900 "R" badge, "Relay" title, circular X close button
+            // Header: Relay logo badge, title, and borderless tonal close button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -131,8 +133,8 @@ fun NavigationDrawerContent(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(Espresso900),
                         contentAlignment = Alignment.Center
                     ) {
@@ -149,7 +151,7 @@ fun NavigationDrawerContent(
                         text = "Relay",
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
+                        fontSize = 17.sp,
                         color = Espresso950
                     )
                 }
@@ -158,8 +160,8 @@ fun NavigationDrawerContent(
                     onClick = onCloseDrawer,
                     shape = CircleShape,
                     color = Espresso100,
-                    border = BorderStroke(0.5.dp, Espresso200),
-                    modifier = Modifier.size(32.dp)
+                    border = null,
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -169,118 +171,114 @@ fun NavigationDrawerContent(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close navigation drawer",
                             tint = Espresso900,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
             }
 
-            // User Profile Card (directly below header, #FBF8F5 background, top/bottom 1.dp Espresso100 dividers)
-            Surface(
-                color = Color(0xFFFBF8F5),
-                modifier = Modifier.fillMaxWidth()
+            // User Profile Material 3 Card (no dividers, no hard outline)
+            Card(
+                onClick = {
+                    onOpenSettings()
+                    onCloseDrawer()
+                },
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(color = Espresso100, thickness = 1.dp)
-
-                    Row(
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // 44.dp circular warm gradient avatar (no hard border)
+                    val initials = remember(chatState.userName) { initialsOf(chatState.userName) }
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // 44.dp circular avatar with warm gradient (Espresso700 to StatusStreaming) & 2.dp Espresso200 border
-                        val initials = remember(chatState.userName) { initialsOf(chatState.userName) }
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    brush = Brush.linearGradient(
-                                        colors = listOf(Espresso700, StatusStreaming)
-                                    )
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(Espresso700, StatusStreaming)
                                 )
-                                .border(BorderStroke(2.dp, Espresso200), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = initials,
-                                fontFamily = PlusJakartaSans,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = Color.White
-                            )
-                        }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = initials,
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    }
 
-                        // Center: User name & connection status + PRO badge
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 12.dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp)
+                    ) {
+                        Text(
+                            text = chatState.userName.ifBlank { "Alex Rivera" },
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = Espresso950,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = chatState.userName.ifBlank { "Alex Rivera" },
-                                fontFamily = PlusJakartaSans,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = Espresso950,
+                                text = if (chatState.hasApiKey) "alex@relay.chat" else "Free connection",
+                                fontFamily = Inter,
+                                fontSize = 11.sp,
+                                color = Espresso500,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
 
-                            Spacer(modifier = Modifier.height(2.dp))
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = if (chatState.hasApiKey) "alex@relay.chat" else "Free connection",
-                                    fontFamily = Inter,
-                                    fontSize = 11.sp,
-                                    color = Espresso500,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-
-                                if (chatState.hasApiKey) {
-                                    Surface(
-                                        shape = RoundedCornerShape(4.dp),
-                                        color = Color(0xFFFEF3C7)
-                                    ) {
-                                        Text(
-                                            text = "PRO",
-                                            fontFamily = PlusJakartaSans,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            color = Color(0xFF78350F),
-                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                        )
-                                    }
+                            if (chatState.hasApiKey) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color(0xFFFEF3C7)
+                                ) {
+                                    Text(
+                                        text = "PRO",
+                                        fontFamily = PlusJakartaSans,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.5.sp,
+                                        color = Color(0xFF78350F),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                    )
                                 }
                             }
                         }
-
-                        // Right: 3-dot vertical menu opening settings
-                        IconButton(
-                            onClick = onOpenSettings,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "Account Settings",
-                                tint = Espresso400,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
                     }
 
-                    HorizontalDivider(color = Espresso100, thickness = 1.dp)
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = "Account Settings",
+                        tint = Espresso400,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
 
-            // New Chat Pill Button: 46.dp height, full-width Espresso900
-            Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp)) {
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // New Chat Pill Button: Material 3 Expressive filled stadium button
+            Box(modifier = Modifier.padding(horizontal = 14.dp)) {
                 Surface(
                     onClick = {
                         onNewChat()
@@ -288,7 +286,7 @@ fun NavigationDrawerContent(
                     },
                     shape = CircleShape,
                     color = Espresso900,
-                    shadowElevation = 2.dp,
+                    shadowElevation = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(46.dp)
@@ -302,7 +300,7 @@ fun NavigationDrawerContent(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -316,26 +314,28 @@ fun NavigationDrawerContent(
                 }
             }
 
-            // Search Chats: borderless Espresso100 rounded-2xl field (height = 40.dp)
-            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Search Chats: borderless tonal stadium search field
+            Box(modifier = Modifier.padding(horizontal = 14.dp)) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CircleShape,
                     color = Espresso100,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(40.dp)
+                        .height(42.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 12.dp),
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = null,
                             tint = Espresso400,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         BasicTextField(
@@ -366,13 +366,13 @@ fun NavigationDrawerContent(
                         if (chatState.searchQuery.isNotEmpty()) {
                             IconButton(
                                 onClick = { onSearchQueryChange("") },
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(24.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = "Clear search",
                                     tint = Espresso500,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         }
@@ -380,28 +380,37 @@ fun NavigationDrawerContent(
                 }
             }
 
-            // Grouped Conversation History List: LazyColumn(Modifier.weight(1f))
+            // Grouped Conversation History List as Material 3 Expressive Combined Card Lists
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 val groups = chatState.historyGroups
                 if (groups.isEmpty() || groups.all { it.chats.isEmpty() }) {
                     item {
-                        Box(
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 32.dp),
-                            contentAlignment = Alignment.Center
+                                .padding(top = 8.dp)
                         ) {
-                            Text(
-                                text = if (chatState.searchQuery.isEmpty()) "No conversations yet" else "No matching chats",
-                                fontFamily = Inter,
-                                fontSize = 13.sp,
-                                color = Espresso400
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 28.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (chatState.searchQuery.isEmpty()) "No conversations yet" else "No matching chats",
+                                    fontFamily = Inter,
+                                    fontSize = 13.sp,
+                                    color = Espresso400
+                                )
+                            }
                         }
                     }
                 } else {
@@ -419,112 +428,139 @@ fun NavigationDrawerContent(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
                                     letterSpacing = 0.08.em,
-                                    color = Espresso400,
-                                    modifier = Modifier.padding(start = 8.dp, top = 14.dp, bottom = 6.dp)
+                                    color = Espresso500,
+                                    modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 6.dp)
                                 )
                             }
-                            items(
+                            itemsIndexed(
                                 items = group.chats,
-                                key = { it.id }
-                            ) { chat ->
-                                DrawerChatRow(
-                                    chat = chat,
-                                    isActive = chat.id == chatState.chatId,
-                                    onClick = {
-                                        onSelectChat(chat.id)
-                                        onCloseDrawer()
-                                    },
-                                    onPin = { onTogglePinChat(chat.id, !chat.pinned) },
-                                    onRename = {
-                                        renameTargetChat = chat
-                                        renameText = chat.title ?: ""
-                                    },
-                                    onDelete = { onDeleteChat(chat.id) }
+                                key = { _, chat -> chat.id }
+                            ) { index, chat ->
+                                val itemShape = expressiveGroupItemShape(
+                                    index = index,
+                                    count = group.chats.size,
+                                    outerRadius = 20.dp,
+                                    innerRadius = 6.dp
                                 )
+                                Box(
+                                    modifier = Modifier.padding(
+                                        bottom = if (index < group.chats.size - 1) 2.dp else 4.dp
+                                    )
+                                ) {
+                                    DrawerChatRow(
+                                        chat = chat,
+                                        isActive = chat.id == chatState.chatId,
+                                        shape = itemShape,
+                                        onClick = {
+                                            onSelectChat(chat.id)
+                                            onCloseDrawer()
+                                        },
+                                        onPin = { onTogglePinChat(chat.id, !chat.pinned) },
+                                        onRename = {
+                                            renameTargetChat = chat
+                                            renameText = chat.title ?: ""
+                                        },
+                                        onDelete = { onDeleteChat(chat.id) }
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // Bottom Quota & Settings Footer: pinned with top 1.dp Espresso100 divider
+            // Bottom Quota & Settings Footer as a 2-part Material 3 Expressive Combined Card
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White.copy(alpha = 0.7f))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                HorizontalDivider(color = Espresso100, thickness = 1.dp)
-
-                // Quota row: emerald 8.dp dot + "<N> requests today" & model/key status
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                // Top segment: Quota telemetry card
+                Card(
+                    shape = expressiveGroupItemShape(0, 2, outerRadius = 20.dp, innerRadius = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF10B981))
-                        )
-                        Text(
-                            text = "${chatState.usageToday} requests today",
-                            fontFamily = PlusJakartaSans,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            color = Espresso700
-                        )
-                    }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(StatusOnline)
+                            )
+                            Text(
+                                text = "${chatState.usageToday} requests today",
+                                fontFamily = PlusJakartaSans,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = Espresso700
+                            )
+                        }
 
-                    Text(
-                        text = if (chatState.hasApiKey) "Pro Uncapped" else "Free Tier",
-                        fontFamily = JetBrainsMono,
-                        fontSize = 11.sp,
-                        color = Espresso400
-                    )
+                        Surface(
+                            shape = CircleShape,
+                            color = Espresso100
+                        ) {
+                            Text(
+                                text = if (chatState.hasApiKey) "Pro Uncapped" else "Free Tier",
+                                fontFamily = JetBrainsMono,
+                                fontSize = 10.sp,
+                                color = Espresso600,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
                 }
 
-                // Settings & Preferences button: RoundedCornerShape(16.dp), 0.5.dp Espresso200 border
-                Surface(
+                // Bottom segment: Clickable Settings & Preferences tonal card
+                Card(
                     onClick = {
                         onOpenSettings()
                         onCloseDrawer()
                     },
-                    shape = RoundedCornerShape(16.dp),
-                    color = SurfaceLowest,
-                    border = BorderStroke(0.5.dp, Espresso200),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
+                    shape = expressiveGroupItemShape(1, 2, outerRadius = 20.dp, innerRadius = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = Espresso100),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
                             contentDescription = null,
-                            tint = Espresso500,
-                            modifier = Modifier.size(16.dp)
+                            tint = Espresso700,
+                            modifier = Modifier.size(17.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Settings & Preferences",
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.5.sp,
-                            color = Espresso800
+                            fontSize = 13.sp,
+                            color = Espresso900,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Espresso500,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -554,7 +590,7 @@ fun NavigationDrawerContent(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(Espresso100)
                         .padding(12.dp)
                 )
@@ -582,12 +618,13 @@ fun NavigationDrawerContent(
 }
 
 /**
- * 16.dp rounded chat row with message icon, truncated title, and relative timestamp.
+ * Combined card list chat row with expressive segmented shape, message icon, title, and timestamp.
  */
 @Composable
 private fun DrawerChatRow(
     chat: Chat,
     isActive: Boolean,
+    shape: Shape,
     onClick: () -> Unit,
     onPin: () -> Unit,
     onRename: () -> Unit,
@@ -596,22 +633,25 @@ private fun DrawerChatRow(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    Surface(
+    Card(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (isActive) Espresso100 else Color.Transparent,
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isActive) SecondaryContainer.copy(alpha = 0.55f) else SurfaceLowest
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Chat,
                 contentDescription = null,
-                tint = if (isActive) Espresso600 else Espresso400,
+                tint = if (isActive) OnSecondaryContainer else Espresso400,
                 modifier = Modifier.size(15.dp)
             )
 
@@ -632,7 +672,7 @@ private fun DrawerChatRow(
                 fontFamily = PlusJakartaSans,
                 fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = 13.sp,
-                color = if (isActive) Espresso950 else Espresso700,
+                color = if (isActive) Espresso950 else Espresso800,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -644,19 +684,19 @@ private fun DrawerChatRow(
                 text = if (isActive) "Active" else ChatViewModel.formatAgo(chat.updated),
                 fontFamily = Inter,
                 fontSize = 10.5.sp,
-                color = if (isActive) Espresso500 else Espresso400
+                color = if (isActive) OnSecondaryContainer else Espresso400
             )
 
             Box {
                 IconButton(
                     onClick = { showMenu = true },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(26.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = "Chat options",
                         tint = Espresso400,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                 }
 

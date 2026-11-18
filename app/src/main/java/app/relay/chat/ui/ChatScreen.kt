@@ -1,5 +1,6 @@
 package app.relay.chat.ui
 
+import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -7,7 +8,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -44,24 +45,26 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.relay.chat.data.Att
 import app.relay.chat.ui.chat.MessageTimeline
 import app.relay.chat.ui.composer.FloatingComposerDock
+import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso50
-import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso800
-import app.relay.chat.ui.theme.SurfaceLowest
-import app.relay.chat.ui.theme.warmShadow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
  * Full-bleed chat overlay container:
- * - Layer 1 (Back): MessageTimeline / HomeEmptyState filling fillMaxSize() with seamless padding.
- * - Layer 2 (Top Overlay): Floating TopChatBar with auto-hide on scroll down and transparent gradient fade.
- * - Layer 3 (Bottom Overlay): Transparent bottom dock with floating scroll-to-bottom button anchored
- *   12.dp directly above FloatingComposerDock.
+ * - Layer 1 (Back): MessageTimeline / HomeEmptyState filling fillMaxSize() with proper top/bottom safe padding.
+ * - Layer 2 (Top Overlay): Floating translucent TopChatBar; auto-hides alongside system status bar on scroll down.
+ * - Layer 3 (Bottom Overlay): Floating translucent scroll-to-bottom button + auto-hiding FloatingComposerDock.
  */
 @Composable
 fun ChatScreen(
@@ -84,25 +87,37 @@ fun ChatScreen(
     isAttachmentSheetOpen: Boolean,
     onToggleAttachmentSheet: () -> Unit,
     onVoiceClick: () -> Unit = {},
+    forceShowSystemBars: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    var isHeaderVisible by remember { mutableStateOf(true) }
+    val view = LocalView.current
+    val density = LocalDensity.current
 
-    // Nested scroll connection for auto-hiding top header on scroll down and showing on scroll up
-    val nestedScrollConnection = remember(listState, chatState.isEmptyHome) {
+    var isHeaderVisible by remember { mutableStateOf(true) }
+    var isComposerVisible by remember { mutableStateOf(true) }
+    var isComposerFocused by remember { mutableStateOf(false) }
+
+    val isImeVisible = WindowInsets.ime.getBottom(density) > 0
+    val keepChromeVisible = chatState.isEmptyHome || isComposerFocused || isImeVisible || isAttachmentSheetOpen || forceShowSystemBars
+
+    // Nested scroll connection for hiding top header, status bar, and chat bar while scrolling in chat screen
+    val nestedScrollConnection = remember(listState, keepChromeVisible) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (chatState.isEmptyHome) {
+                if (keepChromeVisible) {
                     isHeaderVisible = true
+                    isComposerVisible = true
                     return Offset.Zero
                 }
                 val delta = available.y
-                if (delta < -6f && (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40)) {
+                if (delta < -6f && (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 20 || listState.canScrollBackward)) {
                     isHeaderVisible = false
+                    isComposerVisible = false
                 } else if (delta > 6f) {
                     isHeaderVisible = true
+                    isComposerVisible = true
                 }
                 return Offset.Zero
             }
@@ -111,36 +126,95 @@ fun ChatScreen(
 
     LaunchedEffect(listState) {
         snapshotFlow {
-            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-        }.distinctUntilChanged().collect { isAtTop ->
+            Triple(
+                listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0,
+                !listState.canScrollForward,
+                listState.layoutInfo.totalItemsCount
+            )
+        }.distinctUntilChanged().collect { (isAtTop, isAtBottom, totalItems) ->
             if (isAtTop) {
                 isHeaderVisible = true
+                isComposerVisible = true
+            } else if (isAtBottom && totalItems > 0) {
+                isComposerVisible = true
             }
         }
     }
 
-    LaunchedEffect(chatState.isEmptyHome) {
-        if (chatState.isEmptyHome) {
+    LaunchedEffect(chatState.chatId, chatState.isEmptyHome, keepChromeVisible) {
+        if (keepChromeVisible) {
             isHeaderVisible = true
+            isComposerVisible = true
         }
     }
 
+    LaunchedEffect(chatState.chatId) {
+        isHeaderVisible = true
+        isComposerVisible = true
+    }
+
+    // Hide Android system status bar when scrolling down in chat screen, restore when scrolling up or leaving
+    val shouldHideStatusBar = !keepChromeVisible && !isHeaderVisible
+    LaunchedEffect(shouldHideStatusBar, view) {
+        if (!view.isInEditMode) {
+            val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (shouldHideStatusBar) {
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+    }
+
+    DisposableEffect(view) {
+        onDispose {
+            if (!view.isInEditMode) {
+                val window = (view.context as? Activity)?.window
+                if (window != null) {
+                    WindowCompat.getInsetsController(window, view)
+                        .show(WindowInsetsCompat.Type.statusBars())
+                }
+            }
+        }
+    }
+
+    // Accurate scroll-to-bottom visibility even in brand-new chats with 1-2 messages
     val showScrollToBottom by remember {
         derivedStateOf {
-            val totalItems = listState.layoutInfo.totalItemsCount
-            val lastVisibleIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            totalItems > 0 && lastVisibleIndex < totalItems - 2
+            val layoutInfo = listState.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            if (totalItems == 0 || !listState.canScrollForward) return@derivedStateOf false
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf false
+            if (lastVisible.index < totalItems - 1) {
+                true
+            } else {
+                (lastVisible.offset + lastVisible.size) - layoutInfo.viewportEndOffset > 48
+            }
         }
     }
 
-    val statusBarsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Cache non-zero status bar inset so hiding the system status bar never causes a layout jump
+    val rawStatusBarsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    var cachedStatusBarsTop by remember { mutableStateOf(rawStatusBarsTop) }
+    if (rawStatusBarsTop > 0.dp && rawStatusBarsTop != cachedStatusBarsTop) {
+        cachedStatusBarsTop = rawStatusBarsTop
+    }
+    val effectiveStatusBarsTop = if (rawStatusBarsTop > 0.dp) rawStatusBarsTop else cachedStatusBarsTop
     val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val chatContentPadding = PaddingValues(
-        top = statusBarsTop + 72.dp,
+        top = effectiveStatusBarsTop + 72.dp,
         bottom = navBarsBottom + 104.dp,
         start = 16.dp,
         end = 16.dp
+    )
+
+    val homeContentPadding = PaddingValues(
+        top = effectiveStatusBarsTop + 68.dp,
+        bottom = navBarsBottom + 96.dp
     )
 
     Box(
@@ -149,10 +223,11 @@ fun ChatScreen(
             .background(Espresso50)
             .nestedScroll(nestedScrollConnection)
     ) {
-        // Layer 1 (Back): Timeline or Empty State filling full screen
+        // Layer 1 (Back): Timeline or Empty State filling full screen with safe padding
         if (chatState.isEmptyHome) {
             HomeEmptyState(
                 onPromptSelected = onPromptSelected,
+                contentPadding = homeContentPadding,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
@@ -171,9 +246,9 @@ fun ChatScreen(
             )
         }
 
-        // Layer 2 (Top Overlay): Floating animated TopChatBar with transparent background
+        // Layer 2 (Top Overlay): Floating translucent animated TopChatBar
         AnimatedVisibility(
-            visible = isHeaderVisible,
+            visible = isHeaderVisible || keepChromeVisible,
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter)
@@ -187,7 +262,7 @@ fun ChatScreen(
             )
         }
 
-        // Layer 3 (Bottom Overlay): Transparent bottom container with scroll button and floating composer
+        // Layer 3 (Bottom Overlay): Scroll-to-bottom button and auto-hiding translucent FloatingComposerDock
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -198,7 +273,7 @@ fun ChatScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.End
             ) {
-                // Floating Scroll-To-Bottom Button anchored 12.dp above the composer pill
+                // Floating translucent borderless Scroll-To-Bottom Button
                 AnimatedVisibility(
                     visible = showScrollToBottom && !chatState.isEmptyHome,
                     enter = fadeIn() + scaleIn(),
@@ -207,19 +282,18 @@ fun ChatScreen(
                 ) {
                     Surface(
                         onClick = {
+                            isComposerVisible = true
                             coroutineScope.launch {
                                 if (chatState.messages.isNotEmpty()) {
-                                    listState.animateScrollToItem(chatState.messages.size - 1)
+                                    listState.animateScrollToItem(chatState.messages.size)
                                 }
                             }
                         },
                         shape = CircleShape,
-                        color = SurfaceLowest,
-                        border = BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.7f)),
+                        color = Espresso100.copy(alpha = 0.85f),
+                        border = null,
                         shadowElevation = 0.dp,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .warmShadow(elevation = 1.5.dp, shape = CircleShape)
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -229,27 +303,40 @@ fun ChatScreen(
                                 imageVector = Icons.Rounded.KeyboardArrowDown,
                                 contentDescription = "Scroll to bottom",
                                 tint = Espresso800,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                 }
 
-                FloatingComposerDock(
-                    inputText = inputText,
-                    onInputChange = onInputChange,
-                    onSend = onSend,
-                    onStop = onStop,
-                    isGenerating = chatState.isGenerating,
-                    activeSkills = chatState.activeSkills,
-                    onRemoveSkill = onRemoveSkill,
-                    pendingAttachments = chatState.pendingAttachments,
-                    onRemoveAttachment = onRemoveAttachment,
-                    isAttachmentSheetOpen = isAttachmentSheetOpen,
-                    onToggleAttachmentSheet = onToggleAttachmentSheet,
-                    isRecordingVoice = chatState.isRecordingVoice,
-                    onVoiceClick = onVoiceClick
-                )
+                AnimatedVisibility(
+                    visible = isComposerVisible || keepChromeVisible,
+                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                ) {
+                    FloatingComposerDock(
+                        inputText = inputText,
+                        onInputChange = onInputChange,
+                        onSend = onSend,
+                        onStop = onStop,
+                        isGenerating = chatState.isGenerating,
+                        activeSkills = chatState.activeSkills,
+                        onRemoveSkill = onRemoveSkill,
+                        pendingAttachments = chatState.pendingAttachments,
+                        onRemoveAttachment = onRemoveAttachment,
+                        isAttachmentSheetOpen = isAttachmentSheetOpen,
+                        onToggleAttachmentSheet = onToggleAttachmentSheet,
+                        isRecordingVoice = chatState.isRecordingVoice,
+                        onVoiceClick = onVoiceClick,
+                        onFocusChanged = { focused ->
+                            isComposerFocused = focused
+                            if (focused) {
+                                isHeaderVisible = true
+                                isComposerVisible = true
+                            }
+                        }
+                    )
+                }
             }
         }
     }

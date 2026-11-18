@@ -1,6 +1,5 @@
 package app.relay.chat.ui.chat
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +16,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -33,14 +34,12 @@ import androidx.compose.ui.unit.sp
 import app.relay.chat.core.docs.FileNames
 import app.relay.chat.data.Att
 import app.relay.chat.ui.theme.Espresso100
-import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Espresso950
 import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.SurfaceLowest
-import app.relay.chat.ui.theme.warmShadow
 import java.util.Locale
 
 /**
@@ -85,14 +84,11 @@ fun FileArtifactCard(
 
     val subtitle = if (sizeStr.isNotEmpty()) "$typeName \u00B7 $sizeStr" else typeName
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .warmShadow(elevation = 1.5.dp, shape = RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        color = SurfaceLowest,
-        border = BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.7f)),
-        shadowElevation = 0.dp
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier

@@ -9,9 +9,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -261,10 +259,16 @@ private fun AssistantIdentityRow(
         } else {
             Box(
                 modifier = Modifier
-                    .size(9.dp)
-                    .background(StatusOnline, CircleShape)
-                    .border(BorderStroke(1.5.dp, Color(0xFFD1FAE5)), CircleShape)
-            )
+                    .size(11.dp)
+                    .background(Color(0xFFD1FAE5), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .background(StatusOnline, CircleShape)
+                )
+            }
         }
 
         // Bold Model Name

@@ -6,11 +6,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,8 +21,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -42,17 +41,14 @@ import app.relay.chat.data.Att
 import app.relay.chat.data.Msg
 import app.relay.chat.ui.ChatMessageUiModel
 import app.relay.chat.ui.Speaker
-import app.relay.chat.ui.theme.Espresso200
+import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso800
-import app.relay.chat.ui.theme.Espresso900
-import app.relay.chat.ui.theme.SurfaceLowest
-import app.relay.chat.ui.theme.warmShadow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
  * LazyColumn message timeline with stable item keys, smart bottom auto-scroll during streaming,
- * and seamless full-bleed scrolling padding.
+ * bottom anchor item for accurate scroll-to-bottom on long single messages, and seamless padding.
  */
 @Composable
 fun MessageTimeline(
@@ -87,33 +83,58 @@ fun MessageTimeline(
         }
     }
 
-    // Determine if scrolled up enough to show the floating scroll-to-bottom button
+    // Accurate scroll-to-bottom detection even for brand-new 1-2 message chats
     val showScrollToBottom by remember {
         derivedStateOf {
-            val totalItems = listState.layoutInfo.totalItemsCount
-            val lastVisibleIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            totalItems > 0 && lastVisibleIndex < totalItems - 2
+            val layoutInfo = listState.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            if (totalItems == 0 || !listState.canScrollForward) return@derivedStateOf false
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf false
+            if (lastVisible.index < totalItems - 1) {
+                true
+            } else {
+                (lastVisible.offset + lastVisible.size) - layoutInfo.viewportEndOffset > 48
+            }
         }
     }
 
-    // Track user intention: whether the list was at the bottom before streaming updates
+    // Track whether the user is near the bottom so streaming auto-scroll doesn't fight manual scroll-up
     var userIsNearBottom by remember { mutableStateOf(true) }
 
     LaunchedEffect(listState) {
         snapshotFlow {
-            val total = listState.layoutInfo.totalItemsCount
-            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            total == 0 || last >= total - 2
+            val layoutInfo = listState.layoutInfo
+            val total = layoutInfo.totalItemsCount
+            if (total == 0 || !listState.canScrollForward) {
+                true
+            } else {
+                val last = layoutInfo.visibleItemsInfo.lastOrNull()
+                if (last == null) {
+                    true
+                } else if (last.index < total - 1) {
+                    false
+                } else {
+                    (last.offset + last.size) - layoutInfo.viewportEndOffset <= 140
+                }
+            }
         }.distinctUntilChanged().collect { nearBottom ->
             userIsNearBottom = nearBottom
         }
     }
 
-    // Smart bottom auto-scroll: if user is near bottom and new messages/tokens arrive
+    // Scroll to the bottom anchor when new messages arrive
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.scrollToItem(messages.size)
+        }
+    }
+
+    // Smart bottom auto-scroll while streaming tokens if user hasn't scrolled up
     val lastMessageContentLength = messages.lastOrNull()?.content?.length ?: 0
-    LaunchedEffect(messages.size, lastMessageContentLength, isStreaming) {
-        if (messages.isNotEmpty() && (userIsNearBottom || isStreaming)) {
-            listState.scrollToItem(messages.size - 1)
+    val lastMessageReasoningLength = messages.lastOrNull()?.reasoning?.length ?: 0
+    LaunchedEffect(lastMessageContentLength, lastMessageReasoningLength, isStreaming) {
+        if (messages.isNotEmpty() && isStreaming && userIsNearBottom) {
+            listState.scrollToItem(messages.size)
         }
     }
 
@@ -171,6 +192,13 @@ fun MessageTimeline(
                     }
                 }
             }
+
+            // Bottom anchor so scrollToItem(messages.size) always reaches the absolute bottom of long responses
+            if (messages.isNotEmpty()) {
+                item(key = "bottom_anchor") {
+                    Spacer(modifier = Modifier.height(1.dp))
+                }
+            }
         }
 
         // Optional Internal Floating Scroll-To-Bottom Button
@@ -186,17 +214,15 @@ fun MessageTimeline(
                 onClick = {
                     coroutineScope.launch {
                         if (messages.isNotEmpty()) {
-                            listState.animateScrollToItem(messages.size - 1)
+                            listState.animateScrollToItem(messages.size)
                         }
                     }
                 },
                 shape = CircleShape,
-                color = SurfaceLowest,
-                border = BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.7f)),
+                color = Espresso100.copy(alpha = 0.85f),
+                border = null,
                 shadowElevation = 0.dp,
-                modifier = Modifier
-                    .size(36.dp)
-                    .warmShadow(elevation = 1.5.dp, shape = CircleShape)
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -205,8 +231,8 @@ fun MessageTimeline(
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Scroll to bottom",
-                        tint = app.relay.chat.ui.theme.Espresso800,
-                        modifier = Modifier.size(18.dp)
+                        tint = Espresso800,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

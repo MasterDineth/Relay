@@ -1,6 +1,5 @@
 package app.relay.chat.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,14 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.relay.chat.ui.theme.Espresso50
 import app.relay.chat.ui.theme.Espresso100
-import app.relay.chat.ui.theme.Espresso200
+import app.relay.chat.ui.theme.Espresso50
 import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Espresso950
 import app.relay.chat.ui.theme.PlusJakartaSans
-import app.relay.chat.ui.theme.warmShadow
 
 @Composable
 fun TopChatBar(
@@ -48,17 +45,19 @@ fun TopChatBar(
     onNewChatClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val translucentPillColor = Espresso100.copy(alpha = 0.78f)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Espresso50.copy(alpha = 0.85f),
+                        Espresso50.copy(alpha = 0.68f),
                         Color.Transparent
                     ),
                     startY = 0f,
-                    endY = 72f
+                    endY = 96f
                 )
             )
     ) {
@@ -70,16 +69,14 @@ fun TopChatBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Left: fixed 44.dp circular tonal menu button opening navigation drawer
+            // Left: translucent borderless 44.dp circular menu button
             Surface(
                 onClick = onMenuClick,
                 shape = CircleShape,
-                color = Espresso100,
-                border = BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.6f)),
+                color = translucentPillColor,
+                border = null,
                 shadowElevation = 0.dp,
-                modifier = Modifier
-                    .size(44.dp)
-                    .warmShadow(elevation = 1.5.dp, shape = CircleShape)
+                modifier = Modifier.size(44.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -94,21 +91,20 @@ fun TopChatBar(
                 }
             }
 
-            // Center: constrained model selector pill with max 220.dp width, no green dot
+            // Center: translucent borderless model selector pill
             Surface(
                 onClick = onModelSelectorClick,
                 shape = CircleShape,
-                color = Espresso100,
-                border = BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.6f)),
+                color = translucentPillColor,
+                border = null,
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .padding(horizontal = 12.dp)
                     .widthIn(max = 220.dp)
-                    .warmShadow(elevation = 1.5.dp, shape = CircleShape)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
@@ -127,21 +123,19 @@ fun TopChatBar(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Select model",
                         tint = Espresso500,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
 
-            // Right: fixed 44.dp circular tonal new-chat button
+            // Right: translucent borderless 44.dp circular new-chat button
             Surface(
                 onClick = onNewChatClick,
                 shape = CircleShape,
-                color = Espresso100,
-                border = BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.6f)),
+                color = translucentPillColor,
+                border = null,
                 shadowElevation = 0.dp,
-                modifier = Modifier
-                    .size(44.dp)
-                    .warmShadow(elevation = 1.5.dp, shape = CircleShape)
+                modifier = Modifier.size(44.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),

@@ -147,11 +147,10 @@ class ChatUiModelTest {
 
     @Test
     fun defaultStarterCardsAndSkillChipsValidate() {
-        assertEquals(4, defaultStarterCards.size)
+        assertEquals(3, defaultStarterCards.size)
         assertTrue(defaultStarterCards.any { it.title == "Explain how HTTPS works" })
         assertTrue(defaultStarterCards.any { it.title == "Make a 6-slide deck" })
         assertTrue(defaultStarterCards.any { it.title == "Merge two sorted lists in Python" })
-        assertTrue(defaultStarterCards.any { it.title == "AI system architecture & spec" })
 
         for (card in defaultStarterCards) {
             assertTrue(card.prompt.isNotEmpty())
