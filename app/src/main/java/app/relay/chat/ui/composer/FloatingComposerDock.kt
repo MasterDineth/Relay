@@ -77,9 +77,10 @@ import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.OnSecondaryContainer
 import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.SecondaryContainer
+import app.relay.chat.ui.theme.SoftGlassElevatedTint
+import app.relay.chat.ui.theme.SoftGlassTint
 import app.relay.chat.ui.theme.StatusStop
 import app.relay.chat.ui.theme.StatusStreaming
-import app.relay.chat.ui.theme.SurfaceLowest
 import app.relay.chat.ui.theme.softGlass
 import dev.chrisbanes.haze.HazeState
 import kotlin.math.roundToInt
@@ -137,16 +138,16 @@ fun FloatingComposerDock(
 
     val glassTint by animateColorAsState(
         targetValue = if (isExpanded) {
-            SurfaceLowest.copy(alpha = 0.72f)
+            SoftGlassElevatedTint.copy(alpha = 0.86f)
         } else {
-            Espresso100.copy(alpha = 0.62f)
+            SoftGlassTint.copy(alpha = 0.76f)
         },
         animationSpec = tween(durationMillis = 200),
         label = "ComposerGlassTint"
     )
 
     val glassBlurRadius by animateDpAsState(
-        targetValue = if (isExpanded) 28.dp else 24.dp,
+        targetValue = if (isExpanded) 30.dp else 26.dp,
         animationSpec = tween(durationMillis = 200),
         label = "ComposerGlassBlur"
     )
@@ -167,7 +168,7 @@ fun FloatingComposerDock(
                 hazeState = hazeState,
                 shape = dockShape,
                 tint = glassTint,
-                fallbackColor = if (isExpanded) SurfaceLowest.copy(alpha = 0.94f) else Espresso100.copy(alpha = 0.92f),
+                fallbackColor = if (isExpanded) SoftGlassElevatedTint.copy(alpha = 0.96f) else SoftGlassTint.copy(alpha = 0.94f),
                 blurRadius = glassBlurRadius
             ),
         shape = dockShape,

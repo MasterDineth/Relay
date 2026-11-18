@@ -1,6 +1,7 @@
 package app.relay.chat.ui
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,6 +48,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -55,9 +58,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import app.relay.chat.data.Att
 import app.relay.chat.ui.chat.MessageTimeline
 import app.relay.chat.ui.composer.FloatingComposerDock
-import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso50
 import app.relay.chat.ui.theme.Espresso800
+import app.relay.chat.ui.theme.SoftGlassTint
 import app.relay.chat.ui.theme.softGlass
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -91,6 +94,7 @@ fun ChatScreen(
     isAttachmentSheetOpen: Boolean,
     onToggleAttachmentSheet: () -> Unit,
     onVoiceClick: () -> Unit = {},
+    isModelSheetOpen: Boolean = false,
     forceShowSystemBars: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -99,6 +103,8 @@ fun ChatScreen(
     val hazeState = remember { HazeState() }
     val view = LocalView.current
     val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     var isHeaderVisible by remember { mutableStateOf(true) }
     var isComposerVisible by remember { mutableStateOf(true) }
@@ -106,6 +112,21 @@ fun ChatScreen(
 
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
     val keepChromeVisible = chatState.isEmptyHome || isComposerFocused || isImeVisible || isAttachmentSheetOpen || forceShowSystemBars
+
+    // When the chat box is selected, back gesture exits chat typing instead of backing out of the chat
+    BackHandler(enabled = isComposerFocused && !forceShowSystemBars && !isAttachmentSheetOpen) {
+        keyboardController?.hide()
+        focusManager.clearFocus(force = true)
+    }
+
+    // If the user dismisses the IME via back gesture while typing, also clear composer focus cleanly
+    var wasImeVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(isImeVisible) {
+        if (wasImeVisible && !isImeVisible && isComposerFocused && !isAttachmentSheetOpen && !forceShowSystemBars) {
+            focusManager.clearFocus(force = true)
+        }
+        wasImeVisible = isImeVisible
+    }
 
     // Nested scroll connection for hiding top header, status bar, and chat bar while scrolling in chat screen
     val nestedScrollConnection = remember(listState, keepChromeVisible) {
@@ -271,6 +292,7 @@ fun ChatScreen(
                 onMenuClick = onMenuClick,
                 onModelSelectorClick = onModelSelectorClick,
                 onNewChatClick = onNewChatClick,
+                isModelSheetOpen = isModelSheetOpen,
                 hazeState = hazeState
             )
         }
@@ -311,8 +333,8 @@ fun ChatScreen(
                             .softGlass(
                                 hazeState = hazeState,
                                 shape = CircleShape,
-                                tint = Espresso100.copy(alpha = 0.62f),
-                                blurRadius = 24.dp
+                                tint = SoftGlassTint.copy(alpha = 0.76f),
+                                blurRadius = 26.dp
                             )
                     ) {
                         Box(

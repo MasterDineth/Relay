@@ -1,14 +1,19 @@
 package app.relay.chat.ui.model
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,12 +24,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -61,6 +64,9 @@ import app.relay.chat.ui.ModelFilter
 import app.relay.chat.ui.ModelSheetTab
 import app.relay.chat.ui.ModelSheetUiState
 import app.relay.chat.ui.ModelUiItem
+import app.relay.chat.ui.components.ConnectedButtonItem
+import app.relay.chat.ui.components.ConnectedButtonLayout
+import app.relay.chat.ui.components.ExpressiveConnectedButtonGroup
 import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso300
@@ -78,7 +84,6 @@ import app.relay.chat.ui.theme.SecondaryContainer
 import app.relay.chat.ui.theme.StatusOnline
 import app.relay.chat.ui.theme.SurfaceLowest
 import app.relay.chat.ui.theme.expressiveGroupItemShape
-import app.relay.chat.ui.theme.expressiveHorizontalSegmentShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -143,7 +148,7 @@ fun ModelSelectionSheet(
                         onClick = onRefreshCatalog,
                         shape = CircleShape,
                         color = Espresso100,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
@@ -178,117 +183,74 @@ fun ModelSelectionSheet(
                 }
             }
 
-            // Segmented Control: Auto vs Manual
-            ModelTabSegmentedControl(
-                selectedTab = state.selectedTab,
-                onSelectTab = onSelectTab,
+            // Material 3 Expressive Connected Button Group: Auto | Manual
+            ExpressiveConnectedButtonGroup(
+                items = listOf(
+                    ConnectedButtonItem(
+                        id = "tab_auto",
+                        label = "Auto",
+                        isSelected = state.selectedTab == ModelSheetTab.AUTO,
+                        onClick = { onSelectTab(ModelSheetTab.AUTO) }
+                    ),
+                    ConnectedButtonItem(
+                        id = "tab_manual",
+                        label = "Manual",
+                        isSelected = state.selectedTab == ModelSheetTab.MANUAL,
+                        onClick = { onSelectTab(ModelSheetTab.MANUAL) }
+                    )
+                ),
+                itemHeight = 44.dp,
+                outerCorner = 22.dp,
+                innerCorner = 6.dp,
+                pressedCorner = 14.dp,
+                showCheckOnSelected = true,
+                unselectedContainerColor = SurfaceLowest,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
             )
 
-            // Content Panel
-            when (state.selectedTab) {
-                ModelSheetTab.AUTO -> {
-                    AutoRoutingPanel(
-                        bias = state.bias,
-                        stepUpWhenNeeded = state.stepUpWhenNeeded,
-                        allowPaidModels = state.allowPaidModels,
-                        onSelectBias = onSelectBias,
-                        onToggleStepUp = onToggleStepUp,
-                        onToggleAllowPaid = onToggleAllowPaid,
-                        onApplyAutoRouting = {
-                            onApplyAutoRouting()
-                            onDismissRequest()
-                        }
-                    )
-                }
-                ModelSheetTab.MANUAL -> {
-                    ManualModelsPanel(
-                        modelItems = state.modelUiItems,
-                        selectedManualModelId = state.selectedManualModelId,
-                        searchQuery = state.searchQuery,
-                        activeFilter = state.filter,
-                        catalogStatus = state.catalogStatus,
-                        onSearchQueryChange = onSearchQueryChange,
-                        onSelectFilter = onSelectFilter,
-                        onSelectManualModel = { modelId ->
-                            onSelectManualModel(modelId)
-                            onDismissRequest()
-                        },
-                        onToggleStarModel = onToggleStarModel
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Material 3 Expressive segmented control switching between Auto and Manual.
- */
-@Composable
-private fun ModelTabSegmentedControl(
-    selectedTab: ModelSheetTab,
-    onSelectTab: (ModelSheetTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = CircleShape,
-        color = Espresso100,
-        modifier = modifier.height(44.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val isAuto = selectedTab == ModelSheetTab.AUTO
-            Surface(
-                onClick = { onSelectTab(ModelSheetTab.AUTO) },
-                shape = CircleShape,
-                color = if (isAuto) SurfaceLowest else Color.Transparent,
-                shadowElevation = 0.dp,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Text(
-                        text = "Auto",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = if (isAuto) FontWeight.Bold else FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = if (isAuto) Espresso950 else Espresso600
-                    )
-                }
-            }
-
-            val isManual = selectedTab == ModelSheetTab.MANUAL
-            Surface(
-                onClick = { onSelectTab(ModelSheetTab.MANUAL) },
-                shape = CircleShape,
-                color = if (isManual) SurfaceLowest else Color.Transparent,
-                shadowElevation = 0.dp,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Text(
-                        text = "Manual",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = if (isManual) FontWeight.Bold else FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = if (isManual) Espresso950 else Espresso600
-                    )
+            // Animated panel transition between Auto and Manual tabs
+            AnimatedContent(
+                targetState = state.selectedTab,
+                transitionSpec = {
+                    val direction = if (targetState == ModelSheetTab.MANUAL) 1 else -1
+                    (fadeIn(tween(180)) + slideInHorizontally(tween(220)) { it / 8 * direction }) togetherWith
+                        (fadeOut(tween(120)) + slideOutHorizontally(tween(180)) { -it / 8 * direction })
+                },
+                label = "ModelSheetTabContent"
+            ) { tab ->
+                when (tab) {
+                    ModelSheetTab.AUTO -> {
+                        AutoRoutingPanel(
+                            bias = state.bias,
+                            stepUpWhenNeeded = state.stepUpWhenNeeded,
+                            allowPaidModels = state.allowPaidModels,
+                            onSelectBias = onSelectBias,
+                            onToggleStepUp = onToggleStepUp,
+                            onToggleAllowPaid = onToggleAllowPaid,
+                            onApplyAutoRouting = {
+                                onApplyAutoRouting()
+                                onDismissRequest()
+                            }
+                        )
+                    }
+                    ModelSheetTab.MANUAL -> {
+                        ManualModelsPanel(
+                            modelItems = state.modelUiItems,
+                            selectedManualModelId = state.selectedManualModelId,
+                            searchQuery = state.searchQuery,
+                            activeFilter = state.filter,
+                            catalogStatus = state.catalogStatus,
+                            onSearchQueryChange = onSearchQueryChange,
+                            onSelectFilter = onSelectFilter,
+                            onSelectManualModel = { modelId ->
+                                onSelectManualModel(modelId)
+                                onDismissRequest()
+                            },
+                            onToggleStarModel = onToggleStarModel
+                        )
+                    }
                 }
             }
         }
@@ -296,7 +258,8 @@ private fun ModelTabSegmentedControl(
 }
 
 /**
- * Auto tab panel with connected Prefer button group and combined switch card list (zero borders/dividers).
+ * Auto tab panel with M3 Expressive Connected Button Group for Prefer (Speed | Balanced | Quality)
+ * and combined switch card list (zero borders/dividers).
  */
 @Composable
 private fun AutoRoutingPanel(
@@ -335,25 +298,34 @@ private fun AutoRoutingPanel(
             )
 
             // Material 3 Expressive Connected Button Group (Speed | Balanced | Quality)
-            val options = listOf(
-                Pair("Speed", RoutePrefs.Bias.SPEED),
-                Pair("Balanced", RoutePrefs.Bias.BALANCED),
-                Pair("Quality", RoutePrefs.Bias.QUALITY)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                options.forEachIndexed { index, (title, value) ->
-                    PreferSegmentButton(
-                        title = title,
-                        isSelected = bias == value,
-                        shape = expressiveHorizontalSegmentShape(index, options.size, outerRadius = 20.dp, innerRadius = 6.dp),
-                        onClick = { onSelectBias(value) },
-                        modifier = Modifier.weight(1f)
+            ExpressiveConnectedButtonGroup(
+                items = listOf(
+                    ConnectedButtonItem(
+                        id = "bias_speed",
+                        label = "Speed",
+                        isSelected = bias == RoutePrefs.Bias.SPEED,
+                        onClick = { onSelectBias(RoutePrefs.Bias.SPEED) }
+                    ),
+                    ConnectedButtonItem(
+                        id = "bias_balanced",
+                        label = "Balanced",
+                        isSelected = bias == RoutePrefs.Bias.BALANCED,
+                        onClick = { onSelectBias(RoutePrefs.Bias.BALANCED) }
+                    ),
+                    ConnectedButtonItem(
+                        id = "bias_quality",
+                        label = "Quality",
+                        isSelected = bias == RoutePrefs.Bias.QUALITY,
+                        onClick = { onSelectBias(RoutePrefs.Bias.QUALITY) }
                     )
-                }
-            }
+                ),
+                itemHeight = 44.dp,
+                outerCorner = 22.dp,
+                innerCorner = 6.dp,
+                pressedCorner = 14.dp,
+                showCheckOnSelected = true,
+                unselectedContainerColor = SurfaceLowest
+            )
         }
 
         // Combined 2-item Material 3 Expressive Switch Card List
@@ -402,50 +374,6 @@ private fun AutoRoutingPanel(
                     color = Color.White
                 )
             }
-        }
-    }
-}
-
-/**
- * Borderless connected segment button for Speed / Balanced / Quality.
- */
-@Composable
-private fun PreferSegmentButton(
-    title: String,
-    isSelected: Boolean,
-    shape: Shape,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = shape,
-        color = if (isSelected) Espresso900 else SurfaceLowest,
-        border = null,
-        shadowElevation = 0.dp,
-        modifier = modifier.height(44.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (isSelected) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(modifier = Modifier.width(5.dp))
-            }
-            Text(
-                text = title,
-                fontFamily = PlusJakartaSans,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                fontSize = 13.sp,
-                color = if (isSelected) Color.White else Espresso700
-            )
         }
     }
 }
@@ -510,7 +438,7 @@ private fun SettingSwitchCard(
 }
 
 /**
- * Manual tab panel with stadium search bar, filter chips, and Combined Card List of models.
+ * Manual tab panel with stadium search bar, Connected Button Group filter bar, and Combined Card List of models.
  */
 @Composable
 private fun ManualModelsPanel(
@@ -597,37 +525,44 @@ private fun ManualModelsPanel(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Horizontal filter chips
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            FilterChipPill(
-                label = "All",
-                isSelected = activeFilter == ModelFilter.ALL,
-                onClick = { onSelectFilter(ModelFilter.ALL) }
-            )
-
-            FilterChipPill(
-                label = "Vision",
-                isSelected = activeFilter == ModelFilter.VISION,
-                onClick = { onSelectFilter(ModelFilter.VISION) }
-            )
-
-            FilterChipPill(
-                label = "Reasoning",
-                isSelected = activeFilter == ModelFilter.REASONING,
-                onClick = { onSelectFilter(ModelFilter.REASONING) }
-            )
-
-            FilterChipPill(
-                label = "\u2B50 Starred",
-                isSelected = activeFilter == ModelFilter.STARRED,
-                onClick = { onSelectFilter(ModelFilter.STARRED) }
-            )
-        }
+        // Material 3 Expressive Connected Button Group for model filters
+        ExpressiveConnectedButtonGroup(
+            items = listOf(
+                ConnectedButtonItem(
+                    id = "filter_all",
+                    label = "All",
+                    isSelected = activeFilter == ModelFilter.ALL,
+                    onClick = { onSelectFilter(ModelFilter.ALL) }
+                ),
+                ConnectedButtonItem(
+                    id = "filter_vision",
+                    label = "Vision",
+                    isSelected = activeFilter == ModelFilter.VISION,
+                    onClick = { onSelectFilter(ModelFilter.VISION) }
+                ),
+                ConnectedButtonItem(
+                    id = "filter_reasoning",
+                    label = "Reason",
+                    isSelected = activeFilter == ModelFilter.REASONING,
+                    onClick = { onSelectFilter(ModelFilter.REASONING) }
+                ),
+                ConnectedButtonItem(
+                    id = "filter_starred",
+                    label = "Starred",
+                    icon = Icons.Rounded.Star,
+                    iconTint = Color(0xFFD97706),
+                    isSelected = activeFilter == ModelFilter.STARRED,
+                    onClick = { onSelectFilter(ModelFilter.STARRED) }
+                )
+            ),
+            layout = ConnectedButtonLayout.HORIZONTAL,
+            itemHeight = 38.dp,
+            outerCorner = 19.dp,
+            innerCorner = 6.dp,
+            pressedCorner = 12.dp,
+            fontSize = 11.5.sp,
+            unselectedContainerColor = SurfaceLowest
+        )
 
         if (catalogStatus.isNotEmpty()) {
             Text(
@@ -689,34 +624,6 @@ private fun ManualModelsPanel(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun FilterChipPill(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (isSelected) Espresso900 else Espresso100,
-        modifier = modifier
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label,
-                fontFamily = PlusJakartaSans,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 12.sp,
-                color = if (isSelected) Color.White else Espresso900
-            )
         }
     }
 }
@@ -817,7 +724,7 @@ private fun ModelCardItem(
                 Icon(
                     imageVector = if (item.isStarred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                     contentDescription = if (item.isStarred) "Unstar model" else "Star model",
-                    tint = if (item.isStarred) Color(0xFFF59E0B) else Espresso300,
+                    tint = if (item.isStarred) Color(0xFFD97706) else Espresso300,
                     modifier = Modifier.size(17.dp)
                 )
             }

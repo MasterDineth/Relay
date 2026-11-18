@@ -253,12 +253,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
         app.engine.setListener(this)
         app.models.addListener(this)
         usage.value = app.prefs.requestsToday()
-        val last = app.store.lastChatId()
-        if (last != 0L) {
-            openChat(last)
-        } else {
-            startDraft()
-        }
+        startDraft()
         updateHistoryGroups()
         updateModelSheetUiState()
     }

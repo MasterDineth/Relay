@@ -235,6 +235,7 @@ fun RelayAppRoot(
                 isAttachmentSheetOpen = isAttachmentSheetOpen,
                 onToggleAttachmentSheet = { isAttachmentSheetOpen = !isAttachmentSheetOpen },
                 onVoiceClick = { /* Dictation toggle */ },
+                isModelSheetOpen = isModelSheetOpen,
                 forceShowSystemBars = isDrawerOpen || isSheetOpen || isPreviewOpen,
                 modifier = blurModifier
             )

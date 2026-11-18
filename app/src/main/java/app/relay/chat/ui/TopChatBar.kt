@@ -1,6 +1,11 @@
 package app.relay.chat.ui
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,20 +26,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso50
-import app.relay.chat.ui.theme.Espresso500
+import app.relay.chat.ui.theme.Espresso700
 import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Espresso950
 import app.relay.chat.ui.theme.PlusJakartaSans
+import app.relay.chat.ui.theme.SoftGlassTint
 import app.relay.chat.ui.theme.softGlass
 import dev.chrisbanes.haze.HazeState
 
@@ -46,19 +54,51 @@ fun TopChatBar(
     onModelSelectorClick: () -> Unit,
     onNewChatClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isModelSheetOpen: Boolean = false,
     hazeState: HazeState? = null
 ) {
+    val menuInteraction = remember { MutableInteractionSource() }
+    val modelInteraction = remember { MutableInteractionSource() }
+    val newChatInteraction = remember { MutableInteractionSource() }
+
+    val menuPressed by menuInteraction.collectIsPressedAsState()
+    val modelPressed by modelInteraction.collectIsPressedAsState()
+    val newChatPressed by newChatInteraction.collectIsPressedAsState()
+
+    val menuScale by animateFloatAsState(
+        targetValue = if (menuPressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+        label = "MenuGlassScale"
+    )
+    val modelScale by animateFloatAsState(
+        targetValue = if (modelPressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+        label = "ModelGlassScale"
+    )
+    val newChatScale by animateFloatAsState(
+        targetValue = if (newChatPressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+        label = "NewChatGlassScale"
+    )
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isModelSheetOpen) 180f else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        label = "ModelChevronRotation"
+    )
+
+    val glassTint = SoftGlassTint.copy(alpha = 0.74f)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Espresso50.copy(alpha = 0.55f),
+                        Espresso50.copy(alpha = 0.62f),
                         Color.Transparent
                     ),
                     startY = 0f,
-                    endY = 96f
+                    endY = 104f
                 )
             )
     ) {
@@ -73,17 +113,22 @@ fun TopChatBar(
             // Left: soft-glass circular menu button
             Surface(
                 onClick = onMenuClick,
+                interactionSource = menuInteraction,
                 shape = CircleShape,
                 color = Color.Transparent,
                 border = null,
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .size(44.dp)
+                    .graphicsLayer {
+                        scaleX = menuScale
+                        scaleY = menuScale
+                    }
                     .softGlass(
                         hazeState = hazeState,
                         shape = CircleShape,
-                        tint = Espresso100.copy(alpha = 0.58f),
-                        blurRadius = 24.dp
+                        tint = glassTint,
+                        blurRadius = 26.dp
                     )
             ) {
                 Box(
@@ -99,9 +144,10 @@ fun TopChatBar(
                 }
             }
 
-            // Center: soft-glass model selector pill
+            // Center: soft-glass model selector pill with animated chevron
             Surface(
                 onClick = onModelSelectorClick,
+                interactionSource = modelInteraction,
                 shape = CircleShape,
                 color = Color.Transparent,
                 border = null,
@@ -109,12 +155,16 @@ fun TopChatBar(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .padding(horizontal = 12.dp)
-                    .widthIn(max = 220.dp)
+                    .widthIn(max = 228.dp)
+                    .graphicsLayer {
+                        scaleX = modelScale
+                        scaleY = modelScale
+                    }
                     .softGlass(
                         hazeState = hazeState,
                         shape = CircleShape,
-                        tint = Espresso100.copy(alpha = 0.58f),
-                        blurRadius = 24.dp
+                        tint = glassTint,
+                        blurRadius = 26.dp
                     )
             ) {
                 Row(
@@ -136,8 +186,10 @@ fun TopChatBar(
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Select model",
-                        tint = Espresso500,
-                        modifier = Modifier.size(16.dp)
+                        tint = Espresso700,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .graphicsLayer { rotationZ = chevronRotation }
                     )
                 }
             }
@@ -145,17 +197,22 @@ fun TopChatBar(
             // Right: soft-glass circular new-chat button
             Surface(
                 onClick = onNewChatClick,
+                interactionSource = newChatInteraction,
                 shape = CircleShape,
                 color = Color.Transparent,
                 border = null,
                 shadowElevation = 0.dp,
                 modifier = Modifier
                     .size(44.dp)
+                    .graphicsLayer {
+                        scaleX = newChatScale
+                        scaleY = newChatScale
+                    }
                     .softGlass(
                         hazeState = hazeState,
                         shape = CircleShape,
-                        tint = Espresso100.copy(alpha = 0.58f),
-                        blurRadius = 24.dp
+                        tint = glassTint,
+                        blurRadius = 26.dp
                     )
             ) {
                 Box(
