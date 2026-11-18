@@ -1,5 +1,6 @@
 package app.relay.chat.ui
 
+import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -10,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.relay.chat.RelayApp
 import app.relay.chat.data.Att
+import app.relay.chat.data.Prefs
 import app.relay.chat.ui.composer.AttachmentSkillSheet
 import app.relay.chat.ui.composer.rememberAttachmentLaunchers
 import app.relay.chat.ui.drawer.NavigationDrawerContent
@@ -76,9 +80,29 @@ class MainActivity : ComponentActivity() {
 fun RelayAppRoot(
     viewModel: ChatViewModel = viewModel()
 ) {
-    RelayTheme {
-        val context = LocalContext.current
-        val app = remember { RelayApp.get(context) }
+    val context = LocalContext.current
+    val app = remember { RelayApp.get(context) }
+    var themeModePref by remember { mutableStateOf(app.prefs.themeMode()) }
+
+    DisposableEffect(app.prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "theme") {
+                themeModePref = app.prefs.themeMode()
+            }
+        }
+        app.prefs.raw().registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            app.prefs.raw().unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
+
+    val isDarkTheme = when (themeModePref) {
+        Prefs.THEME_DARK -> true
+        Prefs.THEME_LIGHT -> false
+        else -> isSystemInDarkTheme()
+    }
+
+    RelayTheme(darkTheme = isDarkTheme) {
         var isOnboarded by remember { mutableStateOf(!app.secure.key.isNullOrBlank()) }
         var currentScreen by remember { mutableStateOf(AppNavScreen.CHAT) }
         var previewDialogData by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -91,9 +115,6 @@ fun RelayAppRoot(
         }
 
         if (currentScreen == AppNavScreen.SETTINGS) {
-            BackHandler {
-                currentScreen = AppNavScreen.CHAT
-            }
             SettingsScreen(
                 onNavigateBack = { currentScreen = AppNavScreen.CHAT }
             )

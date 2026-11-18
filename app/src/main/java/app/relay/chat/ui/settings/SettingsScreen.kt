@@ -3,13 +3,23 @@ package app.relay.chat.ui.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,719 +28,720 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.relay.chat.RelayApp
-import app.relay.chat.core.model.RoutePrefs
-import app.relay.chat.data.Prefs
-import app.relay.chat.data.SecureStore
-import app.relay.chat.engine.Async
-import app.relay.chat.engine.FileOps
-import app.relay.chat.ui.theme.Espresso100
-import app.relay.chat.ui.theme.Espresso400
-import app.relay.chat.ui.theme.Espresso500
-import app.relay.chat.ui.theme.Espresso700
-import app.relay.chat.ui.theme.Espresso900
-import app.relay.chat.ui.theme.Espresso950
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.relay.chat.ui.Haptics
 import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.JetBrainsMono
 import app.relay.chat.ui.theme.PlusJakartaSans
-import app.relay.chat.ui.theme.SurfaceLowest
-import app.relay.chat.ui.theme.expressiveGroupItemShape
+import app.relay.chat.ui.theme.warmShadow
 
 /**
- * Material 3 Expressive Settings & Preferences screen using borderless Combined Card Lists
- * for each settings section (OpenRouter, Routing, Chat, Appearance, Haptics, Data).
+ * Material 3 Expressive Settings screen implementing a responsive Master-Detail shell:
+ * - Expanded / Tablet (maxWidth >= 600.dp): Two-column layout constrained to 860.dp (5f Master / 7f Detail).
+ * - Compact / Mobile (maxWidth < 600.dp): Single-column drill-down via AnimatedContent with top sub-navigation bar.
  */
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val app = remember { RelayApp.get(context) }
-    val prefs = app.prefs
+    val view = LocalView.current
+    val palette = rememberSettingsPalette()
 
-    var keyDialogVisible by remember { mutableStateOf(false) }
-    var instructionsDialogVisible by remember { mutableStateOf(false) }
-    var deleteAllDialogVisible by remember { mutableStateOf(false) }
-    var selectThemeDialogVisible by remember { mutableStateOf(false) }
-    var selectBiasDialogVisible by remember { mutableStateOf(false) }
-    var selectHapticStrengthDialogVisible by remember { mutableStateOf(false) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
 
-    // State bindings
-    var currentKey by remember { mutableStateOf(app.secure.key ?: "") }
-    var instructions by remember { mutableStateOf(prefs.instructions()) }
-    var bias by remember { mutableStateOf(prefs.bias()) }
-    var stepUp by remember { mutableStateOf(prefs.selfEscalation()) }
-    var allowPaid by remember { mutableStateOf(prefs.allowPaid()) }
-    var showReasoning by remember { mutableStateOf(prefs.showReasoning()) }
-    var autoSkills by remember { mutableStateOf(prefs.autoSkills()) }
-    var themeMode by remember { mutableStateOf(prefs.themeMode()) }
-    var haptics by remember { mutableStateOf(prefs.haptics()) }
-    var hapticStrength by remember { mutableIntStateOf(prefs.hapticStrength()) }
-    var typingHaptics by remember { mutableStateOf(prefs.typingHaptics()) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
 
-    Scaffold(
-        topBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.background,
+    // Modal visibility state
+    var showSpecsDialog by remember { mutableStateOf(false) }
+    var showOpenRouterKeyDialog by remember { mutableStateOf(false) }
+    var editingProvider by remember { mutableStateOf<DirectProvider?>(null) }
+    var showMasterPinDialog by remember { mutableStateOf(false) }
+    var showDeleteAllDialog by remember { mutableStateOf(false) }
+
+    val filteredCategories = remember(searchQuery) {
+        SettingsCategory.entries.filter { it.matches(searchQuery) }
+    }
+
+    val canvasBrush = remember(palette) {
+        Brush.verticalGradient(
+            colors = listOf(palette.canvasTop, palette.canvasMid, palette.canvasBottom)
+        )
+    }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(canvasBrush)
+    ) {
+        val isExpanded = maxWidth >= 600.dp
+        val effectiveTabletCategory = selectedCategory ?: SettingsCategory.USAGE_STATS
+
+        val handleBackNavigation: () -> Unit = {
+            Haptics.play(view, Haptics.Kind.TAP)
+            if (!isExpanded && selectedCategory != null) {
+                selectedCategory = null
+            } else {
+                onNavigateBack()
+            }
+        }
+
+        BackHandler(onBack = handleBackNavigation)
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            SettingsTopHeaderBar(
+                onBackClick = handleBackNavigation,
+                palette = palette
+            )
+
+            Box(
                 modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                if (isExpanded) {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = 860.dp)
+                            .fillMaxSize()
+                            .padding(horizontal = 24.dp, vertical = 16.dp)
+                            .navigationBarsPadding(),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(5f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .padding(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            MasterColumnBody(
+                                uiState = uiState,
+                                searchQuery = searchQuery,
+                                onSearchQueryChange = { searchQuery = it },
+                                categories = filteredCategories,
+                                activeCategory = effectiveTabletCategory,
+                                onSelectCategory = { category ->
+                                    Haptics.play(view, Haptics.Kind.SELECT)
+                                    selectedCategory = category
+                                },
+                                onOpenSpecs = {
+                                    Haptics.play(view, Haptics.Kind.TAP)
+                                    showSpecsDialog = true
+                                },
+                                palette = palette
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(7f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .padding(bottom = 32.dp)
+                        ) {
+                            AnimatedContent(
+                                targetState = effectiveTabletCategory,
+                                transitionSpec = {
+                                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                                },
+                                label = "tabletDetailCategory"
+                            ) { category ->
+                                SettingsDetailContent(
+                                    category = category,
+                                    uiState = uiState,
+                                    viewModel = viewModel,
+                                    onEditOpenRouterKey = { showOpenRouterKeyDialog = true },
+                                    onEditDirectProvider = { editingProvider = it },
+                                    onOpenOpenRouterDashboard = { openBrowser(context, "https://openrouter.ai") },
+                                    onChangeMasterPin = { showMasterPinDialog = true },
+                                    onRequestDeleteAllChats = { showDeleteAllDialog = true },
+                                    palette = palette
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    AnimatedContent(
+                        targetState = selectedCategory,
+                        transitionSpec = {
+                            if (targetState != null && initialState == null) {
+                                (slideInHorizontally(tween(240)) { it / 4 } + fadeIn(tween(200))) togetherWith
+                                    (slideOutHorizontally(tween(200)) { -it / 5 } + fadeOut(tween(160)))
+                            } else {
+                                (slideInHorizontally(tween(240)) { -it / 4 } + fadeIn(tween(200))) togetherWith
+                                    (slideOutHorizontally(tween(200)) { it / 5 } + fadeOut(tween(160)))
+                            }
+                        },
+                        label = "mobileDrillDown",
+                        modifier = Modifier.fillMaxSize()
+                    ) { mobileCategory ->
+                        if (mobileCategory == null) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                                    .navigationBarsPadding()
+                                    .padding(bottom = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                MasterColumnBody(
+                                    uiState = uiState,
+                                    searchQuery = searchQuery,
+                                    onSearchQueryChange = { searchQuery = it },
+                                    categories = filteredCategories,
+                                    activeCategory = null,
+                                    onSelectCategory = { category ->
+                                        Haptics.play(view, Haptics.Kind.SELECT)
+                                        selectedCategory = category
+                                    },
+                                    onOpenSpecs = {
+                                        Haptics.play(view, Haptics.Kind.TAP)
+                                        showSpecsDialog = true
+                                    },
+                                    palette = palette
+                                )
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                                    .navigationBarsPadding()
+                                    .padding(bottom = 32.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                MobileSubNavBar(
+                                    currentCategoryTitle = mobileCategory.title,
+                                    onReturnToCategories = {
+                                        Haptics.play(view, Haptics.Kind.TAP)
+                                        selectedCategory = null
+                                    },
+                                    palette = palette
+                                )
+
+                                SettingsDetailContent(
+                                    category = mobileCategory,
+                                    uiState = uiState,
+                                    viewModel = viewModel,
+                                    onEditOpenRouterKey = { showOpenRouterKeyDialog = true },
+                                    onEditDirectProvider = { editingProvider = it },
+                                    onOpenOpenRouterDashboard = { openBrowser(context, "https://openrouter.ai") },
+                                    onChangeMasterPin = { showMasterPinDialog = true },
+                                    onRequestDeleteAllChats = { showDeleteAllDialog = true },
+                                    palette = palette
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Expressive Toast Pill Overlay
+        SettingsToastPill(
+            message = toastMessage,
+            palette = palette,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 20.dp)
+        )
+    }
+
+    // ------------------------------------------------------------------ Modals & Dialogs
+
+    if (showSpecsDialog) {
+        SystemSpecsDialog(
+            onDismiss = { showSpecsDialog = false },
+            palette = palette
+        )
+    }
+
+    if (showOpenRouterKeyDialog) {
+        ApiKeyEditDialog(
+            title = "OpenRouter API Key",
+            description = "Paste your API key from openrouter.ai/keys. Stored locally using Android Keystore AES-GCM encryption.",
+            placeholder = "sk-or-v1-...",
+            initialValue = uiState.openRouterKeyRaw,
+            onDismiss = { showOpenRouterKeyDialog = false },
+            onSave = { newKey ->
+                viewModel.updateOpenRouterKey(newKey)
+                showOpenRouterKeyDialog = false
+            },
+            palette = palette
+        )
+    }
+
+    editingProvider?.let { provider ->
+        ApiKeyEditDialog(
+            title = provider.displayName,
+            description = "Optional direct endpoint credential. Leave blank to continue routing through OpenRouter.",
+            placeholder = provider.keyHint,
+            initialValue = "",
+            onDismiss = { editingProvider = null },
+            onSave = { newKey ->
+                viewModel.updateDirectProviderKey(provider, newKey)
+                editingProvider = null
+            },
+            palette = palette
+        )
+    }
+
+    if (showMasterPinDialog) {
+        MasterPinDialog(
+            onDismiss = { showMasterPinDialog = false },
+            onSavePin = { pin -> viewModel.setMasterPin(pin) },
+            palette = palette
+        )
+    }
+
+    if (showDeleteAllDialog) {
+        DeleteAllChatsDialog(
+            onDismiss = { showDeleteAllDialog = false },
+            onConfirmDelete = {
+                viewModel.deleteAllChats()
+                showDeleteAllDialog = false
+            },
+            palette = palette
+        )
+    }
+}
+
+@Composable
+private fun SettingsTopHeaderBar(
+    onBackClick: () -> Unit,
+    palette: SettingsPalette
+) {
+    Surface(
+        color = palette.headerBg,
+        modifier = Modifier
+            .fillMaxWidth()
+            .warmShadow(
+                elevation = 1.dp,
+                shape = RectangleShape,
+                ambientColor = palette.shadowAmbient,
+                spotColor = palette.shadowSpot
+            )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(64.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 860.dp)
                     .fillMaxWidth()
-                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Surface(
-                        onClick = onNavigateBack,
+                        onClick = onBackClick,
                         shape = CircleShape,
-                        color = Espresso100,
-                        modifier = Modifier.size(40.dp)
+                        color = palette.surfaceContainer,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .warmShadow(
+                                elevation = 1.dp,
+                                shape = CircleShape,
+                                ambientColor = palette.shadowAmbient,
+                                spotColor = palette.shadowSpot
+                            )
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Navigate back",
-                                tint = Espresso900,
+                                contentDescription = "Back",
+                                tint = palette.onSurface,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+
                     Text(
                         text = "Settings",
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
-                        color = Espresso950
+                        lineHeight = 28.sp,
+                        color = palette.onSurface
                     )
                 }
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            // ---- OpenRouter Combined Card List
-            SettingsCardSection(title = "OpenRouter") {
-                SettingsRowCard(
-                    title = "API key",
-                    subtitle = "Stored encrypted on this phone",
-                    value = if (currentKey.isNotEmpty()) SecureStore.mask(currentKey) else "Not set",
-                    shape = expressiveGroupItemShape(0, 3),
-                    onClick = { keyDialogVisible = true }
-                )
-                SettingsRowCard(
-                    title = "Requests today",
-                    subtitle = "Free models have a daily limit that resets at 00:00 UTC",
-                    value = "${prefs.requestsToday()}",
-                    shape = expressiveGroupItemShape(1, 3)
-                )
-                SettingsRowCard(
-                    title = "Open OpenRouter",
-                    subtitle = "Keys, credits and privacy settings",
-                    showOpenInNew = true,
-                    shape = expressiveGroupItemShape(2, 3),
-                    onClick = {
-                        openBrowser(context, "https://openrouter.ai/settings/privacy")
-                    }
-                )
-            }
 
-            // ---- Routing Combined Card List
-            SettingsCardSection(title = "Routing") {
-                SettingsRowCard(
-                    title = "Prefer",
-                    subtitle = "How Auto trades speed against quality",
-                    value = when (bias) {
-                        RoutePrefs.Bias.SPEED -> "Speed"
-                        RoutePrefs.Bias.BALANCED -> "Balanced"
-                        RoutePrefs.Bias.QUALITY -> "Quality"
-                    },
-                    shape = expressiveGroupItemShape(0, 4),
-                    onClick = { selectBiasDialogVisible = true }
-                )
-                SettingsSwitchCard(
-                    title = "Step up when needed",
-                    subtitle = "Small models can hand a hard question to a stronger one.",
-                    checked = stepUp,
-                    shape = expressiveGroupItemShape(1, 4),
-                    onCheckedChange = {
-                        stepUp = it
-                        prefs.setSelfEscalation(it)
-                    }
-                )
-                SettingsSwitchCard(
-                    title = "Allow paid models",
-                    subtitle = "Off keeps Auto on free models only. Paid ones show their price.",
-                    checked = allowPaid,
-                    shape = expressiveGroupItemShape(2, 4),
-                    onCheckedChange = {
-                        allowPaid = it
-                        prefs.setAllowPaid(it)
-                    }
-                )
-                SettingsRowCard(
-                    title = "Refresh model list",
-                    subtitle = "Free models change often",
-                    shape = expressiveGroupItemShape(3, 4),
-                    onClick = { app.models.refreshAsync() }
-                )
-            }
-
-            // ---- Chat Combined Card List
-            SettingsCardSection(title = "Chat") {
-                SettingsRowCard(
-                    title = "Custom instructions",
-                    subtitle = "Added to every conversation",
-                    value = if (instructions.isEmpty()) "Off" else "On",
-                    shape = expressiveGroupItemShape(0, 3),
-                    onClick = { instructionsDialogVisible = true }
-                )
-                SettingsSwitchCard(
-                    title = "Show reasoning",
-                    subtitle = "Display a model's thinking when it shares it.",
-                    checked = showReasoning,
-                    shape = expressiveGroupItemShape(1, 3),
-                    onCheckedChange = {
-                        showReasoning = it
-                        prefs.setShowReasoning(it)
-                    }
-                )
-                SettingsSwitchCard(
-                    title = "Detect file requests",
-                    subtitle = "Adds Word, Slides, PDF and Sheets know-how when you ask for a file.",
-                    checked = autoSkills,
-                    shape = expressiveGroupItemShape(2, 3),
-                    onCheckedChange = {
-                        autoSkills = it
-                        prefs.setAutoSkills(it)
-                    }
-                )
-            }
-
-            // ---- Appearance Card
-            SettingsCardSection(title = "Appearance") {
-                SettingsRowCard(
-                    title = "Theme",
-                    value = when (themeMode) {
-                        Prefs.THEME_LIGHT -> "Light"
-                        Prefs.THEME_DARK -> "Dark"
-                        else -> "System"
-                    },
-                    shape = expressiveGroupItemShape(0, 1),
-                    onClick = { selectThemeDialogVisible = true }
-                )
-            }
-
-            // ---- Haptics Combined Card List
-            SettingsCardSection(title = "Haptics") {
-                SettingsSwitchCard(
-                    title = "Haptic feedback",
-                    subtitle = "Crisp taps for sends, choices and results.",
-                    checked = haptics,
-                    shape = expressiveGroupItemShape(0, 3),
-                    onCheckedChange = {
-                        haptics = it
-                        prefs.setHaptics(it)
-                    }
-                )
-                SettingsRowCard(
-                    title = "Haptic strength",
-                    value = when (hapticStrength) {
-                        0 -> "Subtle"
-                        2 -> "Strong"
-                        else -> "Normal"
-                    },
-                    shape = expressiveGroupItemShape(1, 3),
-                    onClick = { selectHapticStrengthDialogVisible = true }
-                )
-                SettingsSwitchCard(
-                    title = "Typing haptics",
-                    subtitle = "A faint tick while an answer streams in.",
-                    checked = typingHaptics,
-                    shape = expressiveGroupItemShape(2, 3),
-                    onCheckedChange = {
-                        typingHaptics = it
-                        prefs.setTypingHaptics(it)
-                    }
-                )
-            }
-
-            // ---- Data Card
-            SettingsCardSection(title = "Data") {
-                SettingsRowCard(
-                    title = "Delete all chats",
-                    subtitle = "Removes every conversation and attachment from this phone",
-                    isDestructive = true,
-                    shape = expressiveGroupItemShape(0, 1),
-                    onClick = { deleteAllDialogVisible = true }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-        }
-    }
-
-    // Key Edit Dialog
-    if (keyDialogVisible) {
-        var keyInput by remember { mutableStateOf(currentKey) }
-        AlertDialog(
-            onDismissRequest = { keyDialogVisible = false },
-            title = { Text("OpenRouter API key", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    Text(
-                        "Paste your API key from openrouter.ai/keys.",
-                        fontFamily = Inter,
-                        fontSize = 13.sp,
-                        color = Espresso700
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    BasicTextField(
-                        value = keyInput,
-                        onValueChange = { keyInput = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Espresso100)
-                            .padding(12.dp),
-                        textStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.sp, color = Espresso950)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val trimmed = keyInput.trim()
-                        app.secure.key = trimmed
-                        currentKey = trimmed
-                        keyDialogVisible = false
-                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Save", color = Espresso900, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { keyDialogVisible = false }) {
-                    Text("Cancel", color = Espresso400)
-                }
-            }
-        )
-    }
-
-    // Custom Instructions Dialog
-    if (instructionsDialogVisible) {
-        var tempInstructions by remember { mutableStateOf(instructions) }
-        AlertDialog(
-            onDismissRequest = { instructionsDialogVisible = false },
-            title = { Text("Custom instructions", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    Text(
-                        "Instructions are included with every message. For example: \"Answer concisely and use code examples.\"",
-                        fontFamily = Inter,
-                        fontSize = 13.sp,
-                        color = Espresso700
+                    PulsingDot(
+                        color = AmberAccent,
+                        pingColor = AmberAccent,
+                        size = 10.dp
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    BasicTextField(
-                        value = tempInstructions,
-                        onValueChange = { tempInstructions = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(100.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Espresso100)
-                            .padding(12.dp),
-                        textStyle = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = Espresso950)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        prefs.setInstructions(tempInstructions.trim())
-                        instructions = tempInstructions.trim()
-                        instructionsDialogVisible = false
-                    }
-                ) {
-                    Text("Save", color = Espresso900, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { instructionsDialogVisible = false }) {
-                    Text("Cancel", color = Espresso400)
-                }
-            }
-        )
-    }
-
-    // Routing Bias Dialog
-    if (selectBiasDialogVisible) {
-        val biases = listOf(
-            Pair("Speed", RoutePrefs.Bias.SPEED),
-            Pair("Balanced", RoutePrefs.Bias.BALANCED),
-            Pair("Quality", RoutePrefs.Bias.QUALITY)
-        )
-        AlertDialog(
-            onDismissRequest = { selectBiasDialogVisible = false },
-            title = { Text("Prefer", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    biases.forEachIndexed { idx, item ->
-                        Card(
-                            onClick = {
-                                prefs.setBias(item.second)
-                                bias = item.second
-                                selectBiasDialogVisible = false
-                            },
-                            shape = expressiveGroupItemShape(idx, biases.size, outerRadius = 16.dp, innerRadius = 6.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (bias == item.second) Espresso100 else SurfaceLowest
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = item.first,
-                                fontFamily = PlusJakartaSans,
-                                fontSize = 15.sp,
-                                fontWeight = if (bias == item.second) FontWeight.Bold else FontWeight.Medium,
-                                color = if (bias == item.second) Espresso950 else Espresso700,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {}
-        )
-    }
-
-    // Haptic Strength Dialog
-    if (selectHapticStrengthDialogVisible) {
-        val strengths = listOf(
-            Pair("Subtle", 0),
-            Pair("Normal", 1),
-            Pair("Strong", 2)
-        )
-        AlertDialog(
-            onDismissRequest = { selectHapticStrengthDialogVisible = false },
-            title = { Text("Haptic strength", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    strengths.forEachIndexed { idx, item ->
-                        Card(
-                            onClick = {
-                                prefs.setHapticStrength(item.second)
-                                hapticStrength = item.second
-                                selectHapticStrengthDialogVisible = false
-                            },
-                            shape = expressiveGroupItemShape(idx, strengths.size, outerRadius = 16.dp, innerRadius = 6.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (hapticStrength == item.second) Espresso100 else SurfaceLowest
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = item.first,
-                                fontFamily = PlusJakartaSans,
-                                fontSize = 15.sp,
-                                fontWeight = if (hapticStrength == item.second) FontWeight.Bold else FontWeight.Medium,
-                                color = if (hapticStrength == item.second) Espresso950 else Espresso700,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {}
-        )
-    }
-
-    // Theme Selection Dialog
-    if (selectThemeDialogVisible) {
-        val themes = listOf(
-            Pair("System", Prefs.THEME_SYSTEM),
-            Pair("Light", Prefs.THEME_LIGHT),
-            Pair("Dark", Prefs.THEME_DARK)
-        )
-        AlertDialog(
-            onDismissRequest = { selectThemeDialogVisible = false },
-            title = { Text("Theme", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    themes.forEachIndexed { idx, t ->
-                        Card(
-                            onClick = {
-                                prefs.setThemeMode(t.second)
-                                themeMode = t.second
-                                RelayApp.applyNightMode(t.second)
-                                selectThemeDialogVisible = false
-                            },
-                            shape = expressiveGroupItemShape(idx, themes.size, outerRadius = 16.dp, innerRadius = 6.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (themeMode == t.second) Espresso100 else SurfaceLowest
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = t.first,
-                                fontFamily = PlusJakartaSans,
-                                fontSize = 15.sp,
-                                fontWeight = if (themeMode == t.second) FontWeight.Bold else FontWeight.Medium,
-                                color = if (themeMode == t.second) Espresso950 else Espresso700,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {}
-        )
-    }
-
-    // Delete All Dialog
-    if (deleteAllDialogVisible) {
-        AlertDialog(
-            onDismissRequest = { deleteAllDialogVisible = false },
-            title = { Text("Delete all chats?", fontFamily = PlusJakartaSans, fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    "This permanently deletes all chats and generated files on this phone.",
-                    fontFamily = Inter,
-                    fontSize = 14.sp,
-                    color = Espresso700
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        Async.io {
-                            app.store.deleteAll()
-                            FileOps.deleteAllChatFiles(app)
-                        }
-                        deleteAllDialogVisible = false
-                    }
-                ) {
-                    Text("Delete all", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteAllDialogVisible = false }) {
-                    Text("Cancel", color = Espresso400)
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun SettingsCardSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title.uppercase(),
-            fontFamily = PlusJakartaSans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            letterSpacing = 0.08.em,
-            color = Espresso500,
-            modifier = Modifier.padding(start = 10.dp, bottom = 8.dp)
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SettingsRowCard(
-    title: String,
-    shape: Shape,
-    subtitle: String? = null,
-    value: String? = null,
-    showOpenInNew: Boolean = false,
-    isDestructive: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
-) {
-    val containerColor = if (isDestructive) Color(0xFFFEE2E2).copy(alpha = 0.45f) else SurfaceLowest
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = if (isDestructive) Color(0xFFDC2626) else Espresso950
-                )
-                if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = subtitle,
-                        fontFamily = Inter,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        color = if (isDestructive) Color(0xFFB91C1C).copy(alpha = 0.85f) else Espresso700
-                    )
-                }
-            }
-
-            if (value != null) {
-                Spacer(modifier = Modifier.width(10.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = Espresso100
-                ) {
-                    Text(
-                        text = value,
+                        text = "Encrypted direct client",
                         fontFamily = JetBrainsMono,
-                        fontSize = 12.sp,
-                        color = Espresso700,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                        color = palette.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
-
-            if (showOpenInNew) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = null,
-                    tint = Espresso400,
-                    modifier = Modifier.size(16.dp)
-                )
             }
         }
     }
 }
 
 @Composable
-private fun SettingsSwitchCard(
-    title: String,
-    shape: Shape,
-    subtitle: String? = null,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+private fun MobileSubNavBar(
+    currentCategoryTitle: String,
+    onReturnToCategories: () -> Unit,
+    palette: SettingsPalette
 ) {
-    Card(
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
+        color = palette.surfaceContainer,
+        modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .clickable { onCheckedChange(!checked) }
+            .warmShadow(
+                elevation = 1.dp,
+                shape = shape,
+                ambientColor = palette.shadowAmbient,
+                spotColor = palette.shadowSpot
+            )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onReturnToCategories)
+                    .padding(end = 8.dp, top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronLeft,
+                    contentDescription = "All Categories",
+                    tint = palette.primaryText,
+                    modifier = Modifier.size(20.dp)
+                )
                 Text(
-                    text = title,
+                    text = "All Categories",
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    color = Espresso950
+                    color = palette.primaryText
                 )
-                if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        fontFamily = Inter,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        color = Espresso700
-                    )
-                }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = SurfaceLowest,
-                    checkedTrackColor = Espresso900,
-                    uncheckedThumbColor = SurfaceLowest,
-                    uncheckedTrackColor = Espresso100,
-                    uncheckedBorderColor = Color.Transparent
-                )
+            Text(
+                text = currentCategoryTitle,
+                fontFamily = Inter,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                color = palette.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun MasterColumnBody(
+    uiState: SettingsUiState,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    categories: List<SettingsCategory>,
+    activeCategory: SettingsCategory?,
+    onSelectCategory: (SettingsCategory) -> Unit,
+    onOpenSpecs: () -> Unit,
+    palette: SettingsPalette
+) {
+    ProfileQuotaCard(
+        userName = uiState.userName,
+        userInitials = uiState.userInitials,
+        userSubtitle = uiState.userSubtitle,
+        requestsToday = uiState.requestsToday,
+        palette = palette
+    )
+
+    SettingsSearchBar(
+        query = searchQuery,
+        onQueryChange = onSearchQueryChange,
+        palette = palette
+    )
+
+    CategoryNavList(
+        categories = categories,
+        activeCategory = activeCategory,
+        onSelectCategory = onSelectCategory,
+        palette = palette
+    )
+
+    ZeroIntermediaryBadgeCard(
+        onOpenSpecs = onOpenSpecs,
+        palette = palette
+    )
+}
+
+@Composable
+private fun SettingsDetailContent(
+    category: SettingsCategory,
+    uiState: SettingsUiState,
+    viewModel: SettingsViewModel,
+    onEditOpenRouterKey: () -> Unit,
+    onEditDirectProvider: (DirectProvider) -> Unit,
+    onOpenOpenRouterDashboard: () -> Unit,
+    onChangeMasterPin: () -> Unit,
+    onRequestDeleteAllChats: () -> Unit,
+    palette: SettingsPalette
+) {
+    val view = LocalView.current
+
+    when (category) {
+        SettingsCategory.USAGE_STATS -> {
+            UsageStatsSection(
+                usage = uiState.activeUsage,
+                timeframe = uiState.usageTimeframe,
+                onSelectTimeframe = { tf ->
+                    Haptics.play(view, Haptics.Kind.SELECT)
+                    viewModel.setUsageTimeframe(tf)
+                },
+                onExportUsageCsv = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    viewModel.exportUsageLogsCsv()
+                },
+                palette = palette
+            )
+        }
+
+        SettingsCategory.API_KEYS -> {
+            ApiKeysSection(
+                openRouterKeyMasked = uiState.openRouterKeyMasked,
+                anthropicKeyMasked = uiState.anthropicKeyMasked,
+                openAiKeyMasked = uiState.openAiKeyMasked,
+                requestsToday = uiState.requestsToday,
+                dailyFreeLimit = uiState.dailyFreeLimit,
+                onCopyOpenRouterKey = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    viewModel.copyOpenRouterKey()
+                },
+                onEditOpenRouterKey = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    onEditOpenRouterKey()
+                },
+                onEditDirectProvider = { provider ->
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    onEditDirectProvider(provider)
+                },
+                onOpenOpenRouterDashboard = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    onOpenOpenRouterDashboard()
+                },
+                palette = palette
+            )
+        }
+
+        SettingsCategory.ROUTING_MODELS -> {
+            RoutingModelsSection(
+                bias = uiState.routingBias,
+                stepUpWhenNeeded = uiState.stepUpWhenNeeded,
+                allowPaidModels = uiState.allowPaidModels,
+                catalogUpdatedText = uiState.modelCatalogUpdatedText,
+                isRefreshingModels = uiState.isRefreshingModels,
+                hiddenModelCount = uiState.hiddenModelCount,
+                onSelectBias = { bias ->
+                    Haptics.play(view, Haptics.Kind.SELECT)
+                    viewModel.setRoutingBias(bias)
+                },
+                onToggleStepUp = { enabled ->
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                    viewModel.setStepUpWhenNeeded(enabled)
+                },
+                onToggleAllowPaid = { enabled ->
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                    viewModel.setAllowPaidModels(enabled)
+                },
+                onRefreshModels = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    viewModel.refreshModelCatalog()
+                },
+                onUnhideAllModels = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    viewModel.unhideAllModels()
+                },
+                palette = palette
+            )
+        }
+
+        SettingsCategory.CHAT_REASONING -> {
+            ChatReasoningSection(
+                customInstructions = uiState.customInstructions,
+                showReasoning = uiState.showReasoning,
+                detectFileRequests = uiState.detectFileRequests,
+                onSaveCustomInstructions = { text ->
+                    Haptics.play(view, Haptics.Kind.DONE)
+                    viewModel.setCustomInstructions(text)
+                },
+                onToggleShowReasoning = { enabled ->
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                    viewModel.setShowReasoning(enabled)
+                },
+                onToggleDetectFileRequests = { enabled ->
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                    viewModel.setDetectFileRequests(enabled)
+                },
+                palette = palette
+            )
+        }
+
+        SettingsCategory.APPEARANCE_THEME -> {
+            AppearanceThemeSection(
+                themeMode = uiState.themeMode,
+                accentOption = uiState.accentOption,
+                onSelectThemeMode = { mode ->
+                    Haptics.play(view, Haptics.Kind.SELECT)
+                    viewModel.setThemeMode(mode)
+                },
+                onSelectAccent = { option ->
+                    Haptics.play(view, Haptics.Kind.SELECT)
+                    viewModel.setAccentOption(option)
+                },
+                palette = palette
+            )
+        }
+
+        SettingsCategory.SECURITY -> {
+            SecuritySection(
+                appLockEnabled = uiState.appLockEnabled,
+                lockTimeout = uiState.lockTimeout,
+                biometricUnlockEnabled = uiState.biometricUnlockEnabled,
+                hasMasterPin = uiState.hasMasterPin,
+                protectApiKeysWithBiometrics = uiState.protectApiKeysWithBiometrics,
+                onToggleAppLock = { enabled ->
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                    viewModel.setAppLockEnabled(enabled)
+                },
+                onSelectLockTimeout = { timeout ->
+                    Haptics.play(view, Haptics.Kind.SELECT)
+                    viewModel.setLockTimeout(timeout)
+                },
+                onToggleBiometricUnlock = { enabled ->
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                    viewModel.setBiometricUnlockEnabled(enabled)
+                },
+                onChangeMasterPin = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    onChangeMasterPin()
+                },
+                onToggleProtectApiKeys = { enabled ->
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                    viewModel.setProtectApiKeysWithBiometrics(enabled)
+                },
+                palette = palette
+            )
+        }
+
+        SettingsCategory.HAPTICS_FEEDBACK -> {
+            HapticsFeedbackSection(
+                hapticFeedbackEnabled = uiState.hapticFeedbackEnabled,
+                hapticStrength = uiState.hapticStrength,
+                typingHapticsEnabled = uiState.typingHapticsEnabled,
+                onToggleHapticFeedback = { enabled ->
+                    viewModel.setHapticsEnabled(enabled)
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                },
+                onSelectHapticStrength = { strength ->
+                    viewModel.setHapticStrength(strength)
+                    Haptics.play(view, Haptics.Kind.SELECT)
+                },
+                onToggleTypingHaptics = { enabled ->
+                    viewModel.setTypingHapticsEnabled(enabled)
+                    Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
+                },
+                palette = palette
+            )
+        }
+
+        SettingsCategory.DATA_PRIVACY -> {
+            DataPrivacySection(
+                conversationCount = uiState.conversationCount,
+                storageSizeLabel = uiState.storageSizeLabel,
+                onExportAllChats = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    viewModel.exportAllChatsMarkdown()
+                },
+                onPruneCache = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    viewModel.pruneCache()
+                },
+                onRequestDeleteAllChats = {
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    onRequestDeleteAllChats()
+                },
+                palette = palette
+            )
+        }
+
+        SettingsCategory.ABOUT_RELAY -> {
+            AboutRelaySection(
+                versionName = uiState.versionName,
+                palette = palette
             )
         }
     }
@@ -742,5 +753,6 @@ private fun openBrowser(context: Context, url: String) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
-    } catch (_: Exception) {}
+    } catch (_: Exception) {
+    }
 }

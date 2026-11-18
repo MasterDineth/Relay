@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.Dp
 fun Modifier.warmShadow(
     elevation: Dp,
     shape: Shape,
-    ambientColor: Color = Espresso900.copy(alpha = 0.05f),
-    spotColor: Color = Espresso900.copy(alpha = 0.08f)
+    ambientColor: Color = Color(0xFF3E2723).copy(alpha = 0.06f),
+    spotColor: Color = Color(0xFF3E2723).copy(alpha = 0.08f)
 ): Modifier = this.shadow(
     elevation = elevation,
     shape = shape,
