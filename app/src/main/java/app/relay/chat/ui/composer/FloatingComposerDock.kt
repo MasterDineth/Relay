@@ -17,17 +17,23 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -55,12 +61,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,13 +72,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.relay.chat.core.chat.Skills
 import app.relay.chat.data.Att
-import app.relay.chat.ui.theme.BadgeDocx
-import app.relay.chat.ui.theme.BadgePdf
-import app.relay.chat.ui.theme.BadgePptx
-import app.relay.chat.ui.theme.BadgeXlsx
-import app.relay.chat.ui.theme.ComposerShape
 import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso200
+import app.relay.chat.ui.theme.Espresso300
 import app.relay.chat.ui.theme.Espresso400
 import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso700
@@ -85,16 +85,14 @@ import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.StatusStop
 import app.relay.chat.ui.theme.StatusStreaming
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.warmShadow
 
 /**
  * Floating composer dock:
- * - 32.dp rounded pill with SurfaceLowest fill, 1.dp Espresso200 border (2.dp Espresso400 when focused),
- *   6.dp shadow, imePadding() and navigationBarsPadding().
- * - Dismissible active attachment/skill chip row above the input field.
- * - Rotating "+" button (45° when attachment sheet is open).
- * - Multi-line auto-expanding text input.
- * - Voice dictation button with animated 4-bar amber waveform while listening.
- * - Circular Espresso900 Send button morphing into crimson StatusStop during streaming.
+ * - 28.dp rounded pill with SurfaceLowest fill, soft 0.5.dp border when unfocused,
+ *   1.dp Espresso300 border when focused, 4.dp warm shadow elevation.
+ * - Compact minHeight = 52.dp aligning +, text, mic, and 38.dp send button.
+ * - Compact horizontal LazyRow for attachments and active skills.
  */
 @Composable
 fun FloatingComposerDock(
@@ -115,48 +113,49 @@ fun FloatingComposerDock(
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
-    val borderWidth by animateDpAsState(
-        targetValue = if (isFocused) 2.dp else 1.dp,
-        label = "ComposerBorderWidth"
-    )
-    val borderColor = if (isFocused) Espresso400 else Espresso200
+    val borderStroke = if (isFocused) {
+        BorderStroke(1.dp, Espresso300)
+    } else {
+        BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.4f))
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .navigationBarsPadding()
-            .imePadding()
-            .shadow(
-                elevation = 6.dp,
-                shape = ComposerShape,
-                ambientColor = Espresso950.copy(alpha = 0.08f),
-                spotColor = Espresso950.copy(alpha = 0.12f)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .warmShadow(
+                elevation = 4.dp,
+                shape = RoundedCornerShape(28.dp),
+                ambientColor = Espresso900.copy(alpha = 0.08f),
+                spotColor = Espresso900.copy(alpha = 0.12f)
             ),
-        shape = ComposerShape,
+        shape = RoundedCornerShape(28.dp),
         color = SurfaceLowest,
-        border = BorderStroke(borderWidth, borderColor)
+        shadowElevation = 0.dp,
+        border = borderStroke
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
-            // Dismissible active attachment/skill chip row above the input field
+            // Dismissible active attachment/skill compact horizontal row
             if (activeSkills.isNotEmpty() || pendingAttachments.isNotEmpty()) {
                 ActiveContextChipsRow(
                     skills = activeSkills,
                     attachments = pendingAttachments,
                     onRemoveSkill = onRemoveSkill,
                     onRemoveAttachment = onRemoveAttachment,
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp, top = 2.dp)
+                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 4.dp, top = 2.dp)
                 )
             }
 
-            // Input Dock Controls
+            // Input Dock Controls (compact 52.dp min height centered horizontally)
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 52.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 // Rotating + Button (45° when attachment sheet is open)
                 val plusRotation by animateFloatAsState(
@@ -168,24 +167,24 @@ fun FloatingComposerDock(
                 IconButton(
                     onClick = onToggleAttachmentSheet,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .graphicsLayer { rotationZ = plusRotation }
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = if (isAttachmentSheetOpen) "Close attachment sheet" else "Add attachment or skill",
                         tint = Espresso700,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
-                // Multi-line auto-expanding text input
+                // Text input with "Ask anything" placeholder
                 BasicTextField(
                     value = inputText,
                     onValueChange = onInputChange,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 6.dp, vertical = 10.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
                         .onFocusChanged { isFocused = it.isFocused },
                     textStyle = TextStyle(
                         fontFamily = Inter,
@@ -196,13 +195,18 @@ fun FloatingComposerDock(
                     maxLines = 5,
                     cursorBrush = SolidColor(Espresso500),
                     decorationBox = { innerTextField ->
-                        Box(modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
                             if (inputText.isEmpty()) {
                                 Text(
-                                    text = "Ask anything or message Relay...",
+                                    text = "Ask anything",
                                     fontFamily = Inter,
                                     fontSize = 15.sp,
-                                    color = Espresso400
+                                    color = Espresso400,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             innerTextField()
@@ -213,16 +217,14 @@ fun FloatingComposerDock(
                 // Voice Dictation Button & Send/Stop Button
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(bottom = 2.dp, end = 2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(end = 2.dp)
                 ) {
-                    // Voice dictation button with animated 4-bar amber waveform while listening
                     VoiceDictationButton(
                         isRecording = isRecordingVoice,
                         onClick = onVoiceClick
                     )
 
-                    // Send button morphing into crimson StatusStop button during generation
                     SendStopButton(
                         isGenerating = isGenerating,
                         canSend = inputText.isNotBlank() || pendingAttachments.isNotEmpty(),
@@ -236,9 +238,8 @@ fun FloatingComposerDock(
 }
 
 /**
- * Dismissible active chips row showing pending attachments and selected skills.
+ * Compact horizontal LazyRow showing pending attachments and selected skills.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActiveContextChipsRow(
     skills: Set<String>,
@@ -247,30 +248,34 @@ private fun ActiveContextChipsRow(
     onRemoveAttachment: (Att) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+    LazyRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(36.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         // Active Skills
-        for (skillId in skills) {
+        items(skills.toList(), key = { "skill_$it" }) { skillId ->
             val skill = Skills.byId(skillId)
             val (icon, label) = when (skillId) {
-                Skills.WORD -> Pair(Icons.Rounded.Description, "Create Word Document")
-                Skills.SLIDES -> Pair(Icons.Rounded.Slideshow, "Create Presentation")
-                Skills.PDF -> Pair(Icons.Rounded.PictureAsPdf, "Create PDF")
-                Skills.SHEETS -> Pair(Icons.Rounded.TableChart, "Create Spreadsheet")
-                Skills.FILES -> Pair(Icons.Rounded.Folder, "Create Files")
+                Skills.WORD -> Pair(Icons.Rounded.Description, "Word")
+                Skills.SLIDES -> Pair(Icons.Rounded.Slideshow, "Slides")
+                Skills.PDF -> Pair(Icons.Rounded.PictureAsPdf, "PDF")
+                Skills.SHEETS -> Pair(Icons.Rounded.TableChart, "Sheets")
+                Skills.FILES -> Pair(Icons.Rounded.Folder, "Files")
                 else -> Pair(Icons.Rounded.Description, skill?.name ?: skillId)
             }
 
             Surface(
                 shape = CircleShape,
                 color = Espresso100,
-                border = BorderStroke(1.dp, Espresso200)
+                shadowElevation = 1.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier
+                        .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                        .widthIn(max = 180.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -278,18 +283,21 @@ private fun ActiveContextChipsRow(
                         imageVector = icon,
                         contentDescription = null,
                         tint = Espresso700,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = label,
                         fontFamily = PlusJakartaSans,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Espresso900
+                        color = Espresso900,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Box(
                         modifier = Modifier
-                            .size(18.dp)
+                            .size(16.dp)
                             .clip(CircleShape)
                             .clickable { onRemoveSkill(skillId) },
                         contentAlignment = Alignment.Center
@@ -298,7 +306,7 @@ private fun ActiveContextChipsRow(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Remove skill",
                             tint = Espresso400,
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(11.dp)
                         )
                     }
                 }
@@ -306,14 +314,16 @@ private fun ActiveContextChipsRow(
         }
 
         // Pending Attachments
-        for (att in attachments) {
+        items(attachments, key = { "att_${it.name}_${it.size}" }) { att ->
             Surface(
                 shape = CircleShape,
                 color = Espresso100,
-                border = BorderStroke(1.dp, Espresso200)
+                shadowElevation = 1.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier
+                        .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                        .widthIn(max = 180.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -321,20 +331,21 @@ private fun ActiveContextChipsRow(
                         imageVector = if (att.isImage) Icons.Rounded.Image else Icons.Rounded.AttachFile,
                         contentDescription = null,
                         tint = Espresso700,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = att.name,
                         fontFamily = PlusJakartaSans,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = Espresso900,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Box(
                         modifier = Modifier
-                            .size(18.dp)
+                            .size(16.dp)
                             .clip(CircleShape)
                             .clickable { onRemoveAttachment(att) },
                         contentAlignment = Alignment.Center
@@ -343,7 +354,7 @@ private fun ActiveContextChipsRow(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Remove attachment",
                             tint = Espresso400,
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(11.dp)
                         )
                     }
                 }
@@ -353,7 +364,7 @@ private fun ActiveContextChipsRow(
 }
 
 /**
- * Voice dictation button with an animated 4-bar amber waveform while listening.
+ * Voice dictation button with animated 4-bar amber waveform while listening.
  */
 @Composable
 private fun VoiceDictationButton(
@@ -405,7 +416,7 @@ private fun VoiceDictationButton(
             onClick = onClick,
             shape = CircleShape,
             color = Color(0xFFFEF3C7),
-            modifier = modifier.size(40.dp)
+            modifier = modifier.size(38.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -448,20 +459,20 @@ private fun VoiceDictationButton(
     } else {
         IconButton(
             onClick = onClick,
-            modifier = modifier.size(40.dp)
+            modifier = modifier.size(38.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Mic,
                 contentDescription = "Voice dictation",
                 tint = Espresso700,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
     }
 }
 
 /**
- * Circular Espresso900 Send button that morphs into a crimson StatusStop button during streaming.
+ * Circular 38.dp Espresso900 Send button that morphs into crimson StatusStop during streaming.
  */
 @Composable
 private fun SendStopButton(
@@ -493,13 +504,13 @@ private fun SendStopButton(
         )
 
         Box(
-            modifier = modifier.size(40.dp),
+            modifier = modifier.size(38.dp),
             contentAlignment = Alignment.Center
         ) {
             // Pulsing ping halo
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .graphicsLayer {
                         scaleX = pingScale
                         scaleY = pingScale
@@ -514,11 +525,11 @@ private fun SendStopButton(
                 shape = CircleShape,
                 color = StatusStop,
                 shadowElevation = 1.dp,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(38.dp)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     Box(
                         modifier = Modifier
@@ -536,17 +547,17 @@ private fun SendStopButton(
             shape = CircleShape,
             color = if (canSend) Espresso900 else Espresso900.copy(alpha = 0.35f),
             shadowElevation = if (canSend) 1.dp else 0.dp,
-            modifier = modifier.size(40.dp)
+            modifier = modifier.size(38.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxSize()
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowUpward,
                     contentDescription = "Send message",
                     tint = Color.White,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }

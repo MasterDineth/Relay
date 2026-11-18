@@ -64,6 +64,7 @@ import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.StatusStreaming
 import app.relay.chat.ui.theme.StatusStreamingBorder
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.warmShadow
 
 /**
  * Collapsible thought process card.
@@ -117,7 +118,7 @@ fun ThoughtProcessCard(
     val cardBorder = if (isActive) {
         BorderStroke(1.dp, StatusStreamingBorder)
     } else {
-        BorderStroke(1.dp, Espresso200)
+        BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.7f))
     }
 
     val cardBg = if (isActive) {
@@ -127,11 +128,13 @@ fun ThoughtProcessCard(
     }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .warmShadow(elevation = 1.5.dp, shape = CardShape),
         shape = CardShape,
         color = cardBg,
         border = cardBorder,
-        shadowElevation = 0.5.dp
+        shadowElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Header bar

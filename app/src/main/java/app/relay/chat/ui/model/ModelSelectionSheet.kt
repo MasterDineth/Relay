@@ -1,8 +1,5 @@
 package app.relay.chat.ui.model
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -56,20 +54,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.relay.chat.core.model.ModelInfo
 import app.relay.chat.core.model.RoutePrefs
-import app.relay.chat.ui.ChatViewModel
 import app.relay.chat.ui.ModelFilter
 import app.relay.chat.ui.ModelSheetTab
 import app.relay.chat.ui.ModelSheetUiState
-import app.relay.chat.ui.theme.CardShape
+import app.relay.chat.ui.theme.warmShadow
+import app.relay.chat.ui.ModelUiItem
 import app.relay.chat.ui.theme.Espresso100
 import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso300
 import app.relay.chat.ui.theme.Espresso400
 import app.relay.chat.ui.theme.Espresso500
+import app.relay.chat.ui.theme.Espresso600
 import app.relay.chat.ui.theme.Espresso700
-import app.relay.chat.ui.theme.Espresso800
 import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Espresso950
 import app.relay.chat.ui.theme.Inter
@@ -79,17 +76,6 @@ import app.relay.chat.ui.theme.StatusOnline
 import app.relay.chat.ui.theme.SurfaceLow
 import app.relay.chat.ui.theme.SurfaceLowest
 
-/**
- * Model Selection Sheet:
- * 1. Material 3 ModalBottomSheet with Model header, circular close button,
- *    and Espresso100 pill segmented control switching between Auto and Manual.
- * 2. Auto Tab: Routing description, 3-column Prefer selector pills (Speed, Balanced, Quality)
- *    with 2.dp Espresso900 selected border, two Material 3 switches (Step up when needed and Allow paid models),
- *    and full-width Espresso900 Apply Auto Routing button.
- * 3. Manual Tab: Rounded search bar, horizontal filter chips (All, Vision, Reasoning, Starred),
- *    and LazyColumn rendering live ModelInfo cards with capability status dot, model name,
- *    tier/capability badges, description, and interactive star toggle.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModelSelectionSheet(
@@ -167,12 +153,12 @@ fun ModelSelectionSheet(
                     onClick = onDismissRequest,
                     shape = CircleShape,
                     color = Espresso100,
-                    border = BorderStroke(1.dp, Espresso200),
+                    border = BorderStroke(0.5.dp, Espresso200),
                     modifier = Modifier.size(36.dp)
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
@@ -211,12 +197,10 @@ fun ModelSelectionSheet(
                 }
                 ModelSheetTab.MANUAL -> {
                     ManualModelsPanel(
-                        models = state.filteredModels,
+                        modelItems = state.modelUiItems,
                         selectedManualModelId = state.selectedManualModelId,
                         searchQuery = state.searchQuery,
                         activeFilter = state.filter,
-                        starredModelIds = state.starredModelIds,
-                        allowPaid = state.allowPaidModels,
                         catalogStatus = state.catalogStatus,
                         onSearchQueryChange = onSearchQueryChange,
                         onSelectFilter = onSelectFilter,
@@ -233,7 +217,10 @@ fun ModelSelectionSheet(
 }
 
 /**
- * Segmented control switching between Auto and Manual.
+ * Segmented control switching between Auto and Manual:
+ * Outer track: Espresso100, RoundedCornerShape(16.dp), padding(4.dp)
+ * Active tab: SurfaceLowest (#FFFFFF) with shadowElevation = 2.dp, RoundedCornerShape(12.dp), Espresso950 bold 12.sp text
+ * Inactive tab: transparent background, Espresso600 12.sp text
  */
 @Composable
 private fun ModelTabSegmentedControl(
@@ -242,38 +229,38 @@ private fun ModelTabSegmentedControl(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = CircleShape,
+        shape = RoundedCornerShape(16.dp),
         color = Espresso100,
-        border = BorderStroke(1.dp, Espresso200),
-        modifier = modifier.height(44.dp)
+        modifier = modifier.height(42.dp)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(3.dp),
+                .fillMaxSize()
+                .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Auto Tab
             val isAuto = selectedTab == ModelSheetTab.AUTO
             Surface(
                 onClick = { onSelectTab(ModelSheetTab.AUTO) },
-                shape = CircleShape,
-                color = if (isAuto) Espresso900 else Color.Transparent,
-                shadowElevation = if (isAuto) 1.dp else 0.dp,
+                shape = RoundedCornerShape(12.dp),
+                color = if (isAuto) SurfaceLowest else Color.Transparent,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .then(if (isAuto) Modifier.warmShadow(elevation = 1.5.dp, shape = RoundedCornerShape(12.dp)) else Modifier)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     Text(
                         text = "Auto",
                         fontFamily = PlusJakartaSans,
-                        fontWeight = if (isAuto) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = if (isAuto) Color.White else Espresso700
+                        fontWeight = if (isAuto) FontWeight.Bold else FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = if (isAuto) Espresso950 else Espresso600
                     )
                 }
             }
@@ -282,23 +269,24 @@ private fun ModelTabSegmentedControl(
             val isManual = selectedTab == ModelSheetTab.MANUAL
             Surface(
                 onClick = { onSelectTab(ModelSheetTab.MANUAL) },
-                shape = CircleShape,
-                color = if (isManual) Espresso900 else Color.Transparent,
-                shadowElevation = if (isManual) 1.dp else 0.dp,
+                shape = RoundedCornerShape(12.dp),
+                color = if (isManual) SurfaceLowest else Color.Transparent,
+                shadowElevation = 0.dp,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .then(if (isManual) Modifier.warmShadow(elevation = 1.5.dp, shape = RoundedCornerShape(12.dp)) else Modifier)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     Text(
                         text = "Manual",
                         fontFamily = PlusJakartaSans,
-                        fontWeight = if (isManual) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = if (isManual) Color.White else Espresso700
+                        fontWeight = if (isManual) FontWeight.Bold else FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = if (isManual) Espresso950 else Espresso600
                     )
                 }
             }
@@ -307,8 +295,8 @@ private fun ModelTabSegmentedControl(
 }
 
 /**
- * Auto tab panel with routing description, 3-column Prefer selector pills,
- * Material 3 switches, and Apply Auto Routing button.
+ * Auto tab panel with routing description, 3-column Prefer selector pills (Speed, Balanced, Quality),
+ * clean Material 3 switches on modal background, and Apply Auto Routing button.
  */
 @Composable
 private fun AutoRoutingPanel(
@@ -347,14 +335,13 @@ private fun AutoRoutingPanel(
             modifier = Modifier.padding(top = 4.dp)
         )
 
-        // 3-Column Prefer Selector Pills: Speed, Balanced, Quality
+        // 3-Column Prefer Selector Pills: compact 40.dp height pills, single-line labels, no subtitles
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PreferPill(
                 title = "Speed",
-                subtitle = "Fastest",
                 isSelected = bias == RoutePrefs.Bias.SPEED,
                 onClick = { onSelectBias(RoutePrefs.Bias.SPEED) },
                 modifier = Modifier.weight(1f)
@@ -362,7 +349,6 @@ private fun AutoRoutingPanel(
 
             PreferPill(
                 title = "Balanced",
-                subtitle = "Standard",
                 isSelected = bias == RoutePrefs.Bias.BALANCED,
                 onClick = { onSelectBias(RoutePrefs.Bias.BALANCED) },
                 modifier = Modifier.weight(1f)
@@ -370,7 +356,6 @@ private fun AutoRoutingPanel(
 
             PreferPill(
                 title = "Quality",
-                subtitle = "Deeper",
                 isSelected = bias == RoutePrefs.Bias.QUALITY,
                 onClick = { onSelectBias(RoutePrefs.Bias.QUALITY) },
                 modifier = Modifier.weight(1f)
@@ -379,7 +364,7 @@ private fun AutoRoutingPanel(
 
         HorizontalDivider(color = Espresso100, thickness = 1.dp, modifier = Modifier.padding(vertical = 4.dp))
 
-        // Switch 1: Step up when needed
+        // Switch 1: Step up when needed (clean background, no gray gradient)
         SettingSwitchRow(
             title = "Step up when needed",
             subtitle = "Small models can hand a hard question to a stronger one.",
@@ -387,7 +372,7 @@ private fun AutoRoutingPanel(
             onCheckedChange = onToggleStepUp
         )
 
-        // Switch 2: Allow paid models
+        // Switch 2: Allow paid models (clean background)
         SettingSwitchRow(
             title = "Allow paid models",
             subtitle = "Off keeps Auto strictly free. Paid models show their price.",
@@ -402,20 +387,21 @@ private fun AutoRoutingPanel(
             onClick = onApplyAutoRouting,
             shape = CircleShape,
             color = Espresso900,
-            shadowElevation = 1.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
+                .warmShadow(elevation = 1.5.dp, shape = CircleShape)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxSize()
             ) {
                 Text(
                     text = "Apply Auto Routing",
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     color = Color.White
                 )
             }
@@ -423,10 +409,12 @@ private fun AutoRoutingPanel(
     }
 }
 
+/**
+ * Compact 40.dp height pill displaying only the single-line label without subtitles.
+ */
 @Composable
 private fun PreferPill(
     title: String,
-    subtitle: String,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -435,27 +423,19 @@ private fun PreferPill(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         color = if (isSelected) Espresso100 else SurfaceLowest,
-        border = if (isSelected) BorderStroke(2.dp, Espresso900) else BorderStroke(1.dp, Espresso200),
-        modifier = modifier
+        border = if (isSelected) BorderStroke(2.dp, Espresso900) else BorderStroke(0.5.dp, Espresso200),
+        modifier = modifier.height(40.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
             Text(
                 text = title,
                 fontFamily = PlusJakartaSans,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                fontSize = 13.sp,
+                fontSize = 12.5.sp,
                 color = if (isSelected) Espresso950 else Espresso700
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                fontFamily = Inter,
-                fontSize = 11.sp,
-                color = Espresso400
             )
         }
     }
@@ -511,16 +491,14 @@ private fun SettingSwitchRow(
 }
 
 /**
- * Manual tab panel with search bar, filter chips, and LazyColumn of live ModelInfo items.
+ * Manual tab panel with search bar, filter chips, and high-performance LazyColumn of pre-formatted ModelUiItem cards.
  */
 @Composable
 private fun ManualModelsPanel(
-    models: List<ModelInfo>,
+    modelItems: List<ModelUiItem>,
     selectedManualModelId: String,
     searchQuery: String,
     activeFilter: ModelFilter,
-    starredModelIds: Set<String>,
-    allowPaid: Boolean,
     catalogStatus: String,
     onSearchQueryChange: (String) -> Unit,
     onSelectFilter: (ModelFilter) -> Unit,
@@ -533,18 +511,17 @@ private fun ManualModelsPanel(
             .fillMaxWidth()
             .padding(bottom = 16.dp)
     ) {
-        // Search bar
+        // Search bar: 40.dp height, borderless Espresso100
         Surface(
-            shape = CircleShape,
+            shape = RoundedCornerShape(16.dp),
             color = Espresso100,
-            border = BorderStroke(1.dp, Espresso200),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(42.dp)
+                .height(40.dp)
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -552,7 +529,7 @@ private fun ManualModelsPanel(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = null,
                     tint = Espresso400,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(16.dp)
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -563,7 +540,7 @@ private fun ManualModelsPanel(
                     modifier = Modifier.weight(1f),
                     textStyle = TextStyle(
                         fontFamily = Inter,
-                        fontSize = 14.sp,
+                        fontSize = 13.5.sp,
                         color = Espresso950
                     ),
                     singleLine = true,
@@ -574,7 +551,7 @@ private fun ManualModelsPanel(
                                 Text(
                                     text = "Search models...",
                                     fontFamily = Inter,
-                                    fontSize = 14.sp,
+                                    fontSize = 13.5.sp,
                                     color = Espresso400
                                 )
                             }
@@ -627,7 +604,7 @@ private fun ManualModelsPanel(
             )
 
             FilterChipPill(
-                label = "Starred",
+                label = "\u2B50 Starred",
                 isSelected = activeFilter == ModelFilter.STARRED,
                 onClick = { onSelectFilter(ModelFilter.STARRED) }
             )
@@ -645,8 +622,8 @@ private fun ManualModelsPanel(
             Spacer(modifier = Modifier.height(6.dp))
         }
 
-        // Models list
-        if (models.isEmpty()) {
+        // Models list: Single LazyColumn with stable keys, no nested verticalScroll parent
+        if (modelItems.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -665,19 +642,18 @@ private fun ManualModelsPanel(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 380.dp),
+                    .heightIn(max = 400.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(
-                    items = models,
-                    key = { it.id }
-                ) { model ->
-                    ModelCard(
-                        model = model,
-                        isSelected = selectedManualModelId == model.id,
-                        isStarred = starredModelIds.contains(model.id),
-                        onSelect = { onSelectManualModel(model.id) },
-                        onToggleStar = { onToggleStarModel(model.id) }
+                    items = modelItems,
+                    key = { it.id },
+                    contentType = { "model_card" }
+                ) { item ->
+                    ModelCardItem(
+                        item = item,
+                        onSelect = { onSelectManualModel(item.id) },
+                        onToggleStar = { onToggleStarModel(item.id) }
                     )
                 }
             }
@@ -696,7 +672,6 @@ private fun FilterChipPill(
         onClick = onClick,
         shape = CircleShape,
         color = if (isSelected) Espresso900 else Espresso100,
-        border = if (isSelected) null else BorderStroke(1.dp, Espresso200),
         modifier = modifier
     ) {
         Box(
@@ -707,7 +682,7 @@ private fun FilterChipPill(
                 text = label,
                 fontFamily = PlusJakartaSans,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 12.sp,
+                fontSize = 11.5.sp,
                 color = if (isSelected) Color.White else Espresso900
             )
         }
@@ -715,140 +690,111 @@ private fun FilterChipPill(
 }
 
 /**
- * Individual model card: 16.dp radius, 1.dp Espresso200 border, capability status dot,
- * model name, tier/capability badges, description, and interactive star toggle.
+ * Individual pre-formatted Model card:
+ * 16.dp rounded card, 12.dp padding, 8.dp capability status dot,
+ * full model name with weight(1f, fill = false), at most 1 compact badge,
+ * concise 1-line description, and 32.dp star IconButton.
  */
 @Composable
-private fun ModelCard(
-    model: ModelInfo,
-    isSelected: Boolean,
-    isStarred: Boolean,
+private fun ModelCardItem(
+    item: ModelUiItem,
     onSelect: () -> Unit,
     onToggleStar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tier = ChatViewModel.tierOf(model)
-
     Surface(
         onClick = onSelect,
-        shape = CardShape,
-        color = if (isSelected) Espresso100.copy(alpha = 0.5f) else SurfaceLowest,
-        border = if (isSelected) BorderStroke(2.dp, Espresso900) else BorderStroke(1.dp, Espresso200),
-        shadowElevation = 0.5.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = if (item.isSelected) Espresso100.copy(alpha = 0.5f) else SurfaceLowest,
+        border = if (item.isSelected) BorderStroke(1.5.dp, Espresso900) else BorderStroke(0.5.dp, Espresso200),
+        shadowElevation = 1.dp,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Top row: Status dot, Name, Badges, Star button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            // Left/Center Column
+            Column(
+                modifier = Modifier.weight(1f)
             ) {
-                // Capability status dot
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(if (model.free) StatusOnline else Espresso500)
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                // Model name
-                Text(
-                    text = model.shortName(),
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = Espresso950,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                // Badges
+                // Row 1: Status dot, Full Model Name (never clipped), compact tier/free badge
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (model.free) {
-                        ModelBadge(label = "Free", bg = Color(0xFFD1FAE5), textColor = Color(0xFF065F46))
-                    } else if (!model.free) {
-                        ModelBadge(label = "Paid", bg = Espresso100, textColor = Espresso700)
-                    }
-
-                    if (model.supportsReasoning()) {
-                        ModelBadge(label = "Reasoning", bg = Espresso100, textColor = Espresso700)
-                    }
-
-                    if (model.supportsImages()) {
-                        ModelBadge(label = "Vision", bg = Espresso100, textColor = Espresso700)
-                    }
-
-                    ModelBadge(label = tier.label(), bg = Espresso100, textColor = Espresso700)
-                }
-
-                Spacer(modifier = Modifier.width(4.dp))
-
-                // Interactive Star Toggle
-                IconButton(
-                    onClick = onToggleStar,
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isStarred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                        contentDescription = if (isStarred) "Unstar model" else "Star model",
-                        tint = if (isStarred) Color(0xFFF59E0B) else Espresso300,
-                        modifier = Modifier.size(18.dp)
+                    // 8.dp capability status dot
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (item.primaryBadge == "Free") StatusOnline else Espresso500)
                     )
-                }
-            }
 
-            // Description
-            if (model.description.isNotEmpty()) {
+                    Text(
+                        text = item.name,
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = Espresso950,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+
+                    if (item.primaryBadge != null) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = item.primaryBadgeBg
+                        ) {
+                            Text(
+                                text = item.primaryBadge,
+                                fontFamily = JetBrainsMono,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = item.primaryBadgeTextColor,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                // Row 2: Concise 1-line description
+                val desc = when {
+                    item.description.isNotEmpty() && item.secondarySubtitle != null ->
+                        "${item.secondarySubtitle} \u00B7 ${item.description}"
+                    item.description.isNotEmpty() -> item.description
+                    item.secondarySubtitle != null -> item.secondarySubtitle
+                    else -> "General intelligence"
+                }
                 Text(
-                    text = model.description,
+                    text = desc,
                     fontFamily = Inter,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = Espresso700,
-                    maxLines = 2,
+                    fontSize = 11.sp,
+                    color = Espresso500,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun ModelBadge(
-    label: String,
-    bg: Color,
-    textColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = bg,
-        modifier = modifier
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label,
-                fontFamily = JetBrainsMono,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = textColor
-            )
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Right: 32.dp Star IconButton
+            IconButton(
+                onClick = onToggleStar,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = if (item.isStarred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                    contentDescription = if (item.isStarred) "Unstar model" else "Star model",
+                    tint = if (item.isStarred) Color(0xFFF59E0B) else Espresso300,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }

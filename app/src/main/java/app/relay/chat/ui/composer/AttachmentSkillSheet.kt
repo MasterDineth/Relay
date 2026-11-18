@@ -200,9 +200,9 @@ fun AttachmentSkillContent(
                 Surface(
                     onClick = { onToggleSkill(item.id) },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) Espresso900 else Espresso100.copy(alpha = 0.8f),
-                    border = if (isSelected) BorderStroke(1.dp, Espresso900) else BorderStroke(1.dp, Espresso200),
-                    shadowElevation = if (isSelected) 1.dp else 0.dp
+                    color = if (isSelected) Espresso900 else Espresso100,
+                    border = if (isSelected) BorderStroke(1.dp, Espresso900) else null,
+                    shadowElevation = 1.dp
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),

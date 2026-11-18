@@ -74,8 +74,27 @@ public final class Prefs {
         sp.edit().putStringSet("blocked", new HashSet<>(s)).apply();
     }
 
+    public boolean autoRoute() {
+        return sp.getBoolean("auto_route", true);
+    }
+
+    public void setAutoRoute(boolean v) {
+        sp.edit().putBoolean("auto_route", v).apply();
+    }
+
+    public String manualModel() {
+        return sp.getString("manual_model", "");
+    }
+
+    public void setManualModel(String m) {
+        sp.edit().putString("manual_model", m == null ? "" : m).apply();
+    }
+
     public RoutePrefs routePrefs() {
-        return new RoutePrefs(bias(), allowPaid(), selfEscalation()).withFavorites(favorites()).withBlocked(blocked());
+        RoutePrefs rp = new RoutePrefs(bias(), allowPaid(), selfEscalation()).withFavorites(favorites()).withBlocked(blocked());
+        rp.autoRoute = autoRoute();
+        rp.manualModel = manualModel();
+        return rp;
     }
 
     // ---- chat

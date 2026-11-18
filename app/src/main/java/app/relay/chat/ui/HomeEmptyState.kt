@@ -79,6 +79,7 @@ import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.SecondaryContainer
 import app.relay.chat.ui.theme.StarterCardShape
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.warmShadow
 import java.util.Calendar
 
 /**
@@ -453,9 +454,9 @@ fun StarterCard(
         onClick = onClick,
         shape = StarterCardShape,
         color = SurfaceLowest,
-        border = BorderStroke(1.dp, Espresso200),
-        shadowElevation = 0.5.dp,
-        modifier = modifier
+        border = null,
+        shadowElevation = 0.dp,
+        modifier = modifier.warmShadow(elevation = 1.5.dp, shape = StarterCardShape)
     ) {
         Row(
             modifier = Modifier
@@ -585,9 +586,9 @@ fun SkillChip(
         onClick = onClick,
         shape = CircleShape,
         color = Espresso100,
-        border = BorderStroke(1.dp, Espresso200),
-        shadowElevation = 0.5.dp,
-        modifier = modifier
+        border = null,
+        shadowElevation = 0.dp,
+        modifier = modifier.warmShadow(elevation = 1.5.dp, shape = CircleShape)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -654,14 +655,15 @@ fun HomeEmptyState(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 720.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 

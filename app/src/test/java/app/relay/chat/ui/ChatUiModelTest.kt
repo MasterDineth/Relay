@@ -138,6 +138,14 @@ class ChatUiModelTest {
     }
 
     @Test
+    fun chatUiStateDefaultsAndActiveModelLabel() {
+        val state = ChatUiState()
+        assertEquals("Auto · Balanced", state.activeModelLabel)
+        val customLabelState = state.copy(activeModelLabel = "NVIDIA: Nemotron 3 Ultra")
+        assertEquals("NVIDIA: Nemotron 3 Ultra", customLabelState.activeModelLabel)
+    }
+
+    @Test
     fun defaultStarterCardsAndSkillChipsValidate() {
         assertEquals(4, defaultStarterCards.size)
         assertTrue(defaultStarterCards.any { it.title == "Explain how HTTPS works" })

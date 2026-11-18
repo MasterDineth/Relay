@@ -91,6 +91,8 @@ fun AssistantMessageItem(
     onDelete: (id: Long) -> Unit = {},
     onOpenArtifact: (Att) -> Unit = {},
     onExportArtifact: (id: Long, type: String) -> Unit = { _, _ -> },
+    onDownloadArtifact: (fileName: String, att: Att?, msgId: Long, fileType: String) -> Unit = { _, _, _, _ -> },
+    onPreviewArtifact: (fileName: String, att: Att?, msgId: Long, fileType: String) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -161,18 +163,10 @@ fun AssistantMessageItem(
                                 att = segment.att,
                                 isClosed = segment.closed,
                                 onDownload = {
-                                    if (segment.att != null) {
-                                        onOpenArtifact(segment.att)
-                                    } else {
-                                        onExportArtifact(message.id, segment.fileType)
-                                    }
+                                    onDownloadArtifact(segment.fileName, segment.att, message.id, segment.fileType)
                                 },
                                 onPreview = {
-                                    if (segment.att != null) {
-                                        onOpenArtifact(segment.att)
-                                    } else {
-                                        onExportArtifact(message.id, segment.fileType)
-                                    }
+                                    onPreviewArtifact(segment.fileName, segment.att, message.id, segment.fileType)
                                 }
                             )
                         }

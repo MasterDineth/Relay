@@ -43,29 +43,34 @@ import app.relay.chat.data.Msg
 import app.relay.chat.ui.ChatMessageUiModel
 import app.relay.chat.ui.Speaker
 import app.relay.chat.ui.theme.Espresso200
+import app.relay.chat.ui.theme.Espresso800
 import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.SurfaceLowest
+import app.relay.chat.ui.theme.warmShadow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
  * LazyColumn message timeline with stable item keys, smart bottom auto-scroll during streaming,
- * and a floating scroll-to-bottom button when scrolled up.
+ * and seamless full-bleed scrolling padding.
  */
 @Composable
 fun MessageTimeline(
     messages: List<ChatMessageUiModel>,
     modifier: Modifier = Modifier,
     isStreaming: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 120.dp),
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp),
+    listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
+    showScrollToBottomInternal: Boolean = false,
     onRegenerate: (id: Long) -> Unit = {},
     onDelete: (id: Long) -> Unit = {},
     onOpenArtifact: (Att) -> Unit = {},
-    onExportArtifact: (id: Long, type: String) -> Unit = { _, _ -> }
+    onExportArtifact: (id: Long, type: String) -> Unit = { _, _ -> },
+    onDownloadArtifact: (fileName: String, att: Att?, msgId: Long, fileType: String) -> Unit = { _, _, _, _ -> },
+    onPreviewArtifact: (fileName: String, att: Att?, msgId: Long, fileType: String) -> Unit = { _, _, _, _ -> }
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
 
     // Read aloud state with system TTS via Speaker
     var speakingMessageId by remember { mutableStateOf<Long?>(null) }
@@ -159,21 +164,23 @@ fun MessageTimeline(
                             },
                             onDelete = { onDelete(it) },
                             onOpenArtifact = { onOpenArtifact(it) },
-                            onExportArtifact = { id, type -> onExportArtifact(id, type) }
+                            onExportArtifact = { id, type -> onExportArtifact(id, type) },
+                            onDownloadArtifact = onDownloadArtifact,
+                            onPreviewArtifact = onPreviewArtifact
                         )
                     }
                 }
             }
         }
 
-        // Floating Scroll-To-Bottom Button
+        // Optional Internal Floating Scroll-To-Bottom Button
         AnimatedVisibility(
-            visible = showScrollToBottom,
+            visible = showScrollToBottomInternal && showScrollToBottom,
             enter = fadeIn() + scaleIn(),
             exit = fadeOut() + scaleOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 120.dp)
+                .padding(end = 20.dp, bottom = 12.dp)
         ) {
             Surface(
                 onClick = {
@@ -185,9 +192,11 @@ fun MessageTimeline(
                 },
                 shape = CircleShape,
                 color = SurfaceLowest,
-                border = BorderStroke(1.dp, Espresso200),
-                shadowElevation = 3.dp,
-                modifier = Modifier.size(38.dp)
+                border = BorderStroke(0.5.dp, Espresso200.copy(alpha = 0.7f)),
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .size(36.dp)
+                    .warmShadow(elevation = 1.5.dp, shape = CircleShape)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -196,7 +205,7 @@ fun MessageTimeline(
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Scroll to bottom",
-                        tint = Espresso900,
+                        tint = app.relay.chat.ui.theme.Espresso800,
                         modifier = Modifier.size(18.dp)
                     )
                 }
