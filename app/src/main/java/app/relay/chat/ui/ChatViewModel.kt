@@ -507,15 +507,29 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
 
     /** Imports picked files and photos off the main thread; each result is reported on the main thread. */
     fun addUris(uris: List<Uri>, cb: AddCallback) {
+        if (uris.isEmpty()) return
+        val available = remainingAttachmentSlots(pending.size)
+        if (available <= 0) {
+            cb.onRejected("", "You can attach up to $MAX_PENDING_ATTACHMENTS files.")
+            return
+        }
+        val accepted = uris.take(available)
+        if (uris.size > available) {
+            cb.onRejected("", "You can attach up to $MAX_PENDING_ATTACHMENTS files.")
+        }
         val id = ensureChat()
         Async.io {
-            for (u in uris) {
+            for (u in accepted) {
                 try {
                     val a = AttachmentProcessor.process(app, u, FileOps.chatDir(app, id))
                     Async.main {
-                        pending.add(a)
-                        updateChatUiState()
-                        cb.onAdded(a)
+                        if (pending.size < MAX_PENDING_ATTACHMENTS) {
+                            pending.add(a)
+                            updateChatUiState()
+                            cb.onAdded(a)
+                        } else {
+                            cb.onRejected(a.name, "You can attach up to $MAX_PENDING_ATTACHMENTS files.")
+                        }
                     }
                 } catch (e: AttachmentProcessor.Rejected) {
                     val why = e.message ?: "File rejected"
@@ -586,25 +600,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
     }
 
     fun toggleSkill(skillId: String) {
-        val current = _activeSkills.value.toMutableSet()
-        if (current.contains(skillId)) {
-            current.remove(skillId)
-        } else {
-            current.add(skillId)
+        val updated = toggleSkillSelection(_activeSkills.value, skillId)
+        if (updated != _activeSkills.value) {
+            _activeSkills.value = updated
+            updateChatUiState()
         }
-        _activeSkills.value = current
-        updateChatUiState()
     }
 
     fun setSkill(skillId: String, enabled: Boolean) {
-        val current = _activeSkills.value.toMutableSet()
-        if (enabled) {
-            current.add(skillId)
-        } else {
-            current.remove(skillId)
+        val updated = setSkillSelection(_activeSkills.value, skillId, enabled)
+        if (updated != _activeSkills.value) {
+            _activeSkills.value = updated
+            updateChatUiState()
         }
-        _activeSkills.value = current
-        updateChatUiState()
     }
 
     fun clearSkills() {
@@ -613,6 +621,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
     }
 
     fun addAttachment(att: Att) {
+        if (pending.size >= MAX_PENDING_ATTACHMENTS) return
         pending.add(att)
         updateChatUiState()
     }
@@ -967,6 +976,47 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
     }
 
     companion object {
+        const val MAX_ACTIVE_SKILLS = 2
+        const val MAX_PENDING_ATTACHMENTS = 5
+
+        fun toggleSkillSelection(
+            current: Set<String>,
+            skillId: String,
+            maxSkills: Int = MAX_ACTIVE_SKILLS
+        ): Set<String> {
+            val next = LinkedHashSet(current)
+            if (next.contains(skillId)) {
+                next.remove(skillId)
+            } else if (next.size < maxSkills) {
+                next.add(skillId)
+            }
+            return next
+        }
+
+        fun setSkillSelection(
+            current: Set<String>,
+            skillId: String,
+            enabled: Boolean,
+            maxSkills: Int = MAX_ACTIVE_SKILLS
+        ): Set<String> {
+            val next = LinkedHashSet(current)
+            if (enabled) {
+                if (next.contains(skillId) || next.size < maxSkills) {
+                    next.add(skillId)
+                }
+            } else {
+                next.remove(skillId)
+            }
+            return next
+        }
+
+        fun remainingAttachmentSlots(
+            currentCount: Int,
+            maxAttachments: Int = MAX_PENDING_ATTACHMENTS
+        ): Int {
+            return (maxAttachments - currentCount).coerceAtLeast(0)
+        }
+
         fun formatAgo(timestamp: Long): String {
             val d = maxOf(0L, System.currentTimeMillis() - timestamp)
             return when {

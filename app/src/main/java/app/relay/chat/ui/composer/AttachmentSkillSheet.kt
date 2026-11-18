@@ -3,8 +3,10 @@ package app.relay.chat.ui.composer
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,12 +31,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.relay.chat.core.chat.Skills
+import app.relay.chat.ui.ChatViewModel
 import app.relay.chat.ui.components.ConnectedButtonItem
 import app.relay.chat.ui.components.ConnectedButtonLayout
 import app.relay.chat.ui.components.ExpressiveConnectedButtonGroup
@@ -49,7 +53,9 @@ import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso700
 import app.relay.chat.ui.theme.Espresso800
 import app.relay.chat.ui.theme.Inter
+import app.relay.chat.ui.theme.JetBrainsMono
 import app.relay.chat.ui.theme.PlusJakartaSans
+import app.relay.chat.ui.theme.StatusStreaming
 import app.relay.chat.ui.theme.SurfaceLowest
 
 /**
@@ -67,6 +73,9 @@ fun AttachmentSkillSheet(
     activeSkills: Set<String>,
     onToggleSkill: (String) -> Unit,
     modifier: Modifier = Modifier,
+    pendingAttachmentCount: Int = 0,
+    maxAttachments: Int = ChatViewModel.MAX_PENDING_ATTACHMENTS,
+    maxSkills: Int = ChatViewModel.MAX_ACTIVE_SKILLS,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
     ModalBottomSheet(
@@ -100,6 +109,9 @@ fun AttachmentSkillSheet(
             },
             activeSkills = activeSkills,
             onToggleSkill = onToggleSkill,
+            pendingAttachmentCount = pendingAttachmentCount,
+            maxAttachments = maxAttachments,
+            maxSkills = maxSkills,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
@@ -118,23 +130,47 @@ fun AttachmentSkillContent(
     onAttachFile: () -> Unit,
     activeSkills: Set<String>,
     onToggleSkill: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pendingAttachmentCount: Int = 0,
+    maxAttachments: Int = ChatViewModel.MAX_PENDING_ATTACHMENTS,
+    maxSkills: Int = ChatViewModel.MAX_ACTIVE_SKILLS
 ) {
+    val canAttachMore = pendingAttachmentCount < maxAttachments
+    val remainingSlots = (maxAttachments - pendingAttachmentCount).coerceAtLeast(0)
+    val canSelectMoreSkills = activeSkills.size < maxSkills
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 24.dp)
     ) {
         // Section 1: Attachment Picker Connected Button Group
-        Text(
-            text = "ATTACH",
-            fontFamily = PlusJakartaSans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            letterSpacing = 0.08.em,
-            color = Espresso500,
-            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp)
+                .padding(bottom = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "ATTACH",
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 0.08.em,
+                color = Espresso500
+            )
+            if (pendingAttachmentCount > 0) {
+                Text(
+                    text = "$pendingAttachmentCount/$maxAttachments",
+                    fontFamily = JetBrainsMono,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    color = if (canAttachMore) Espresso500 else StatusStreaming
+                )
+            }
+        }
 
         val attachmentItems = listOf(
             ConnectedButtonItem(
@@ -142,6 +178,7 @@ fun AttachmentSkillContent(
                 label = "Camera",
                 icon = Icons.Rounded.PhotoCamera,
                 iconTint = Espresso800,
+                enabled = canAttachMore,
                 onClick = onTakePhoto
             ),
             ConnectedButtonItem(
@@ -149,6 +186,7 @@ fun AttachmentSkillContent(
                 label = "Photos",
                 icon = Icons.Rounded.Image,
                 iconTint = Espresso800,
+                enabled = canAttachMore,
                 onClick = onChoosePhotos
             ),
             ConnectedButtonItem(
@@ -156,6 +194,7 @@ fun AttachmentSkillContent(
                 label = "File",
                 icon = Icons.Rounded.AttachFile,
                 iconTint = Espresso800,
+                enabled = canAttachMore,
                 onClick = onAttachFile
             )
         )
@@ -171,8 +210,14 @@ fun AttachmentSkillContent(
             unselectedContainerColor = SurfaceLowest
         )
 
+        val attachHint = when {
+            !canAttachMore -> "Limit of $maxAttachments attachments reached · remove one to add more"
+            pendingAttachmentCount > 0 -> "$remainingSlots of $maxAttachments slots left · photos, PDF, Word, slides, sheets & text"
+            else -> "Up to $maxAttachments photos or documents · PDF, Word, slides, sheets & text"
+        }
+
         Text(
-            text = "Supports photos, PDF, Word, slides, sheets & text",
+            text = attachHint,
             fontFamily = Inter,
             fontSize = 11.5.sp,
             color = Espresso400,
@@ -181,16 +226,31 @@ fun AttachmentSkillContent(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Section 2: Create a File Skills Connected Toggle Button Group
-        Text(
-            text = "CREATE A FILE",
-            fontFamily = PlusJakartaSans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            letterSpacing = 0.08.em,
-            color = Espresso500,
-            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)
-        )
+        // Section 2: Create a File Skills Connected Toggle Button Group (max 2)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp)
+                .padding(bottom = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "CREATE A FILE",
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 0.08.em,
+                color = Espresso500
+            )
+            Text(
+                text = if (activeSkills.isEmpty()) "Up to $maxSkills" else "${activeSkills.size}/$maxSkills selected",
+                fontFamily = JetBrainsMono,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp,
+                color = if (activeSkills.size >= maxSkills) Espresso700 else Espresso400
+            )
+        }
 
         val skillItems = listOf(
             ConnectedButtonItem(
@@ -199,6 +259,7 @@ fun AttachmentSkillContent(
                 icon = Icons.Rounded.Description,
                 iconTint = BadgeDocx,
                 isSelected = activeSkills.contains(Skills.WORD),
+                enabled = activeSkills.contains(Skills.WORD) || canSelectMoreSkills,
                 onClick = { onToggleSkill(Skills.WORD) }
             ),
             ConnectedButtonItem(
@@ -207,6 +268,7 @@ fun AttachmentSkillContent(
                 icon = Icons.Rounded.Slideshow,
                 iconTint = BadgePptx,
                 isSelected = activeSkills.contains(Skills.SLIDES),
+                enabled = activeSkills.contains(Skills.SLIDES) || canSelectMoreSkills,
                 onClick = { onToggleSkill(Skills.SLIDES) }
             ),
             ConnectedButtonItem(
@@ -215,6 +277,7 @@ fun AttachmentSkillContent(
                 icon = Icons.Rounded.PictureAsPdf,
                 iconTint = BadgePdf,
                 isSelected = activeSkills.contains(Skills.PDF),
+                enabled = activeSkills.contains(Skills.PDF) || canSelectMoreSkills,
                 onClick = { onToggleSkill(Skills.PDF) }
             ),
             ConnectedButtonItem(
@@ -223,6 +286,7 @@ fun AttachmentSkillContent(
                 icon = Icons.Rounded.TableChart,
                 iconTint = BadgeXlsx,
                 isSelected = activeSkills.contains(Skills.SHEETS),
+                enabled = activeSkills.contains(Skills.SHEETS) || canSelectMoreSkills,
                 onClick = { onToggleSkill(Skills.SHEETS) }
             ),
             ConnectedButtonItem(
@@ -231,6 +295,7 @@ fun AttachmentSkillContent(
                 icon = Icons.Rounded.Folder,
                 iconTint = Espresso700,
                 isSelected = activeSkills.contains(Skills.FILES),
+                enabled = activeSkills.contains(Skills.FILES) || canSelectMoreSkills,
                 onClick = { onToggleSkill(Skills.FILES) }
             )
         )

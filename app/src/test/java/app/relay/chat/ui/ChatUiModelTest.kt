@@ -201,5 +201,43 @@ class ChatUiModelTest {
         assertEquals("2 h ago", ChatViewModel.formatAgo(now - 2 * 3_600_000L))
         assertEquals("3 d ago", ChatViewModel.formatAgo(now - 3 * 86_400_000L))
     }
+
+    @Test
+    fun createFileSkillSelectionAllowsUpToTwoSkills() {
+        assertEquals(2, ChatViewModel.MAX_ACTIVE_SKILLS)
+
+        var selected = emptySet<String>()
+        selected = ChatViewModel.toggleSkillSelection(selected, "word")
+        assertEquals(setOf("word"), selected)
+
+        selected = ChatViewModel.toggleSkillSelection(selected, "pdf")
+        assertEquals(listOf("word", "pdf"), selected.toList())
+
+        // Selecting a third skill is blocked once 2 are selected
+        selected = ChatViewModel.toggleSkillSelection(selected, "slides")
+        assertEquals(listOf("word", "pdf"), selected.toList())
+
+        // Deselecting an active skill frees up a slot
+        selected = ChatViewModel.toggleSkillSelection(selected, "word")
+        assertEquals(listOf("pdf"), selected.toList())
+
+        // Another skill can now be selected up to the cap of 2
+        selected = ChatViewModel.setSkillSelection(selected, "sheets", enabled = true)
+        assertEquals(listOf("pdf", "sheets"), selected.toList())
+
+        // Enabling a third via setSkillSelection is also blocked
+        selected = ChatViewModel.setSkillSelection(selected, "files", enabled = true)
+        assertEquals(listOf("pdf", "sheets"), selected.toList())
+    }
+
+    @Test
+    fun pendingAttachmentCapacityCapsAtFiveTotal() {
+        assertEquals(5, ChatViewModel.MAX_PENDING_ATTACHMENTS)
+        assertEquals(5, ChatViewModel.remainingAttachmentSlots(0))
+        assertEquals(3, ChatViewModel.remainingAttachmentSlots(2))
+        assertEquals(1, ChatViewModel.remainingAttachmentSlots(4))
+        assertEquals(0, ChatViewModel.remainingAttachmentSlots(5))
+        assertEquals(0, ChatViewModel.remainingAttachmentSlots(8))
+    }
 }
 

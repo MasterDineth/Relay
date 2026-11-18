@@ -2,6 +2,7 @@ package app.relay.chat.ui
 
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -113,13 +114,17 @@ fun RelayAppRoot(
             onPhotosPicked = { uris ->
                 viewModel.addUris(uris, object : ChatViewModel.AddCallback {
                     override fun onAdded(att: Att) {}
-                    override fun onRejected(name: String, reason: String) {}
+                    override fun onRejected(name: String, reason: String) {
+                        Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
+                    }
                 })
             },
             onFilesPicked = { uris ->
                 viewModel.addUris(uris, object : ChatViewModel.AddCallback {
                     override fun onAdded(att: Att) {}
-                    override fun onRejected(name: String, reason: String) {}
+                    override fun onRejected(name: String, reason: String) {
+                        Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
+                    }
                 })
             }
         )
@@ -247,7 +252,8 @@ fun RelayAppRoot(
                     onChoosePhotos = { launchers.launchPhotos() },
                     onAttachFile = { launchers.launchFiles() },
                     activeSkills = chatState.activeSkills,
-                    onToggleSkill = { viewModel.toggleSkill(it) }
+                    onToggleSkill = { viewModel.toggleSkill(it) },
+                    pendingAttachmentCount = chatState.pendingAttachments.size
                 )
             }
 

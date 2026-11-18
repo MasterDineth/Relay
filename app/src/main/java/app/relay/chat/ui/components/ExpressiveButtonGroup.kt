@@ -58,6 +58,7 @@ data class ConnectedButtonItem(
     val icon: ImageVector? = null,
     val iconTint: Color? = null,
     val isSelected: Boolean = false,
+    val enabled: Boolean = true,
     val onClick: () -> Unit
 )
 
@@ -145,6 +146,7 @@ fun ExpressiveConnectedButtonGroup(
             val containerColor by animateColorAsState(
                 targetValue = when {
                     item.isSelected -> selectedContainerColor
+                    !item.enabled -> unselectedContainerColor.copy(alpha = 0.55f)
                     isPressed -> pressedContainerColor
                     else -> unselectedContainerColor
                 },
@@ -155,6 +157,7 @@ fun ExpressiveConnectedButtonGroup(
             val contentColor by animateColorAsState(
                 targetValue = when {
                     item.isSelected -> selectedContentColor
+                    !item.enabled -> unselectedContentColor.copy(alpha = 0.38f)
                     isPressed -> OnSecondaryContainer
                     else -> unselectedContentColor
                 },
@@ -163,7 +166,7 @@ fun ExpressiveConnectedButtonGroup(
             )
 
             val iconScale by animateFloatAsState(
-                targetValue = if (isPressed || item.isSelected) 1.08f else 1f,
+                targetValue = if (item.enabled && (isPressed || item.isSelected)) 1.08f else 1f,
                 animationSpec = spring(
                     dampingRatio = 0.65f,
                     stiffness = Spring.StiffnessMedium
@@ -180,6 +183,7 @@ fun ExpressiveConnectedButtonGroup(
 
             Surface(
                 onClick = item.onClick,
+                enabled = item.enabled,
                 interactionSource = interactionSource,
                 shape = shape,
                 color = containerColor,
@@ -189,6 +193,11 @@ fun ExpressiveConnectedButtonGroup(
                     .weight(animatedWeight.coerceAtLeast(0.2f))
                     .height(itemHeight)
             ) {
+                val resolvedIconTint = when {
+                    item.isSelected -> selectedContentColor
+                    !item.enabled -> (item.iconTint ?: unselectedContentColor).copy(alpha = 0.38f)
+                    else -> item.iconTint ?: contentColor
+                }
                 if (layout == ConnectedButtonLayout.VERTICAL) {
                     Column(
                         modifier = Modifier
@@ -201,7 +210,7 @@ fun ExpressiveConnectedButtonGroup(
                             Icon(
                                 imageVector = item.icon,
                                 contentDescription = null,
-                                tint = if (item.isSelected) selectedContentColor else (item.iconTint ?: contentColor),
+                                tint = resolvedIconTint,
                                 modifier = Modifier
                                     .size(20.dp)
                                     .graphicsLayer {
@@ -233,7 +242,7 @@ fun ExpressiveConnectedButtonGroup(
                             Icon(
                                 imageVector = item.icon,
                                 contentDescription = null,
-                                tint = if (item.isSelected) selectedContentColor else (item.iconTint ?: contentColor),
+                                tint = resolvedIconTint,
                                 modifier = Modifier
                                     .size(16.dp)
                                     .graphicsLayer {

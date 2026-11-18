@@ -1,5 +1,6 @@
 package app.relay.chat.ui.composer
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -11,10 +12,19 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,14 +35,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Folder
@@ -41,12 +50,16 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,6 +70,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
@@ -66,8 +80,15 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.relay.chat.core.chat.Skills
+import app.relay.chat.core.docs.FileNames
 import app.relay.chat.data.Att
+import app.relay.chat.ui.ChatViewModel
+import app.relay.chat.ui.theme.BadgeDocx
+import app.relay.chat.ui.theme.BadgePdf
+import app.relay.chat.ui.theme.BadgePptx
+import app.relay.chat.ui.theme.BadgeXlsx
 import app.relay.chat.ui.theme.Espresso100
+import app.relay.chat.ui.theme.Espresso200
 import app.relay.chat.ui.theme.Espresso400
 import app.relay.chat.ui.theme.Espresso500
 import app.relay.chat.ui.theme.Espresso700
@@ -83,15 +104,17 @@ import app.relay.chat.ui.theme.StatusStop
 import app.relay.chat.ui.theme.StatusStreaming
 import app.relay.chat.ui.theme.softGlass
 import dev.chrisbanes.haze.HazeState
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Translucent, borderless floating composer dock with animated 1-row <-> 2-row morphing:
+ * Translucent, borderless floating composer dock with animated 1-row <-> multi-row morphing:
  * - Unselected & empty: single translucent pill row (+ | Ask anything | mic | send).
- * - Selected/focused (or with text, skills, or attachments): smoothly animates into two rows
- *   without dropping focus:
- *   Row 1 (top): full-width text entry.
- *   Row 2 (bottom): +, horizontally scrollable selected skills & attachments, voice, and send/stop.
+ * - Selected/focused (or with text, skills, or attachments): smoothly animates without dropping focus:
+ *   - Optional Top Row (above text): pending attachments (Material 3 Expressive Carousel when images
+ *     are present, or a compact horizontal document strip for document-only attachments; up to 5 total).
+ *   - Middle Row: full-width text entry.
+ *   - Bottom Row: +, selected skills in a connected button group (up to 2), voice, and send/stop.
  */
 @Composable
 fun FloatingComposerDock(
@@ -115,8 +138,16 @@ fun FloatingComposerDock(
     val focusManager = LocalFocusManager.current
     var isFocused by remember { mutableStateOf(false) }
 
-    val hasContext = activeSkills.isNotEmpty() || pendingAttachments.isNotEmpty()
+    val hasSkills = activeSkills.isNotEmpty()
+    val hasAttachments = pendingAttachments.isNotEmpty()
+    val hasContext = hasSkills || hasAttachments
     val isExpanded = isFocused || inputText.isNotEmpty() || hasContext || isRecordingVoice
+
+    // Preserve last non-empty list briefly during AnimatedVisibility exit so the carousel fades smoothly.
+    var lastRenderedAttachments by remember { mutableStateOf(pendingAttachments) }
+    if (pendingAttachments.isNotEmpty()) {
+        lastRenderedAttachments = pendingAttachments
+    }
 
     val expandProgress by animateFloatAsState(
         targetValue = if (isExpanded) 1f else 0f,
@@ -179,192 +210,226 @@ fun FloatingComposerDock(
         val t = expandProgress.coerceIn(0f, 1f)
         val textStartPad = (4f + 8f * t).dp
         val textEndPad = (4f + 8f * t).dp
-        val textTopPad = (6f + 4f * t).dp
+        val textTopPad = if (hasAttachments) 4.dp else (6f + 4f * t).dp
         val textBottomPad = (6f - 2f * t).dp
 
-        Layout(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            content = {
-                // Slot 0: Rotating + Button
-                IconButton(
-                    onClick = onToggleAttachmentSheet,
-                    modifier = Modifier
-                        .size(38.dp)
-                        .graphicsLayer { rotationZ = plusRotation }
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = if (isAttachmentSheetOpen) "Close attachment sheet" else "Add attachment or skill",
-                        tint = Espresso700,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                // Slot 1: Text input field (persistent instance so focus never drops during animation)
-                BasicTextField(
-                    value = inputText,
-                    onValueChange = onInputChange,
-                    modifier = Modifier
-                        .padding(
-                            start = textStartPad,
-                            end = textEndPad,
-                            top = textTopPad,
-                            bottom = textBottomPad
-                        )
-                        .onFocusChanged { focusState ->
-                            isFocused = focusState.isFocused
-                            onFocusChanged(focusState.isFocused)
-                        },
-                    textStyle = TextStyle(
-                        fontFamily = Inter,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        color = Espresso950
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Dedicated attachment preview row ABOVE the text input row
+            AnimatedVisibility(
+                visible = hasAttachments,
+                enter = fadeIn(tween(180)) + expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = 0.86f,
+                        stiffness = Spring.StiffnessMediumLow
                     ),
-                    maxLines = 6,
-                    cursorBrush = SolidColor(Espresso500),
-                    decorationBox = { innerTextField ->
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            if (inputText.isEmpty()) {
-                                Text(
-                                    text = "Ask anything",
-                                    fontFamily = Inter,
-                                    fontSize = 15.sp,
-                                    color = Espresso400,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            innerTextField()
-                        }
-                    }
+                    expandFrom = Alignment.Top
+                ),
+                exit = fadeOut(tween(140)) + shrinkVertically(
+                    animationSpec = spring(
+                        dampingRatio = 0.86f,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    shrinkTowards = Alignment.Top
                 )
-
-                // Slot 2: Selected skills & attachments row (inside bottom action row)
-                Box(
-                    modifier = Modifier.graphicsLayer {
-                        alpha = ((t - 0.15f) / 0.85f).coerceIn(0f, 1f)
-                    },
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (hasContext) {
-                        ActiveContextChipsRow(
-                            skills = activeSkills,
-                            attachments = pendingAttachments,
-                            onRemoveSkill = onRemoveSkill,
-                            onRemoveAttachment = onRemoveAttachment
-                        )
-                    }
-                }
-
-                // Slot 3: Voice Dictation & Send/Stop actions
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(end = 2.dp)
-                ) {
-                    VoiceDictationButton(
-                        isRecording = isRecordingVoice,
-                        onClick = onVoiceClick
-                    )
-
-                    SendStopButton(
-                        isGenerating = isGenerating,
-                        canSend = inputText.isNotBlank() || pendingAttachments.isNotEmpty(),
-                        onSend = {
-                            onSend(inputText)
-                            focusManager.clearFocus()
-                        },
-                        onStop = onStop
+            ) {
+                if (lastRenderedAttachments.isNotEmpty()) {
+                    ComposerAttachmentsRow(
+                        attachments = lastRenderedAttachments,
+                        onRemoveAttachment = onRemoveAttachment,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp, bottom = 2.dp)
                     )
                 }
             }
-        ) { measurables, constraints ->
-            val totalWidth = constraints.maxWidth.coerceAtLeast(0)
-            val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
 
-            val plusPlaceable = measurables[0].measure(looseConstraints)
-            val trailingPlaceable = measurables[3].measure(looseConstraints)
+            Layout(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 8.dp,
+                        end = 8.dp,
+                        top = if (hasAttachments) 2.dp else 6.dp,
+                        bottom = 6.dp
+                    ),
+                content = {
+                    // Slot 0: Rotating + Button
+                    IconButton(
+                        onClick = onToggleAttachmentSheet,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .graphicsLayer { rotationZ = plusRotation }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = if (isAttachmentSheetOpen) "Close attachment sheet" else "Add attachment or skill",
+                            tint = Espresso700,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
-            val compactTextWidth = (totalWidth - plusPlaceable.width - trailingPlaceable.width)
-                .coerceAtLeast(0)
-            val textWidth = lerpInt(compactTextWidth, totalWidth, t).coerceIn(0, totalWidth)
+                    // Slot 1: Text input field (persistent instance so focus never drops during animation)
+                    BasicTextField(
+                        value = inputText,
+                        onValueChange = onInputChange,
+                        modifier = Modifier
+                            .padding(
+                                start = textStartPad,
+                                end = textEndPad,
+                                top = textTopPad,
+                                bottom = textBottomPad
+                            )
+                            .onFocusChanged { focusState ->
+                                isFocused = focusState.isFocused
+                                onFocusChanged(focusState.isFocused)
+                            },
+                        textStyle = TextStyle(
+                            fontFamily = Inter,
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp,
+                            color = Espresso950
+                        ),
+                        maxLines = 6,
+                        cursorBrush = SolidColor(Espresso500),
+                        decorationBox = { innerTextField ->
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                if (inputText.isEmpty()) {
+                                    Text(
+                                        text = "Ask anything",
+                                        fontFamily = Inter,
+                                        fontSize = 15.sp,
+                                        color = Espresso400,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
+                    )
 
-            val textPlaceable = measurables[1].measure(
-                Constraints(
-                    minWidth = textWidth,
-                    maxWidth = textWidth,
-                    minHeight = 0,
-                    maxHeight = Constraints.Infinity
-                )
-            )
+                    // Slot 2: Selected skills displayed in a Material 3 Expressive Connected Button Group
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            alpha = ((t - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                        },
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (hasSkills) {
+                            ConnectedSelectedSkillsGroup(
+                                skills = activeSkills,
+                                onRemoveSkill = onRemoveSkill
+                            )
+                        }
+                    }
 
-            val chipHorizontalGapPx = 4.dp.roundToPx()
-            val chipsMaxWidth = (totalWidth - plusPlaceable.width - trailingPlaceable.width - chipHorizontalGapPx * 2)
-                .coerceAtLeast(0)
-            val minActionRowHeightPx = 40.dp.roundToPx()
+                    // Slot 3: Voice Dictation & Send/Stop actions
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(end = 2.dp)
+                    ) {
+                        VoiceDictationButton(
+                            isRecording = isRecordingVoice,
+                            onClick = onVoiceClick
+                        )
 
-            val chipsPlaceable = measurables[2].measure(
-                Constraints(
-                    minWidth = 0,
-                    maxWidth = chipsMaxWidth,
-                    minHeight = 0,
-                    maxHeight = minActionRowHeightPx
-                )
-            )
-
-            val minCompactHeightPx = 44.dp.roundToPx()
-            val rowGapPx = 6.dp.roundToPx()
-            val actionRowHeightPx = maxOf(
-                minActionRowHeightPx,
-                plusPlaceable.height,
-                trailingPlaceable.height,
-                chipsPlaceable.height
-            )
-
-            val compactTotalHeight = maxOf(
-                minCompactHeightPx,
-                textPlaceable.height,
-                plusPlaceable.height,
-                trailingPlaceable.height
-            )
-            val expandedTotalHeight = textPlaceable.height + rowGapPx + actionRowHeightPx
-            val layoutHeight = lerpInt(compactTotalHeight, expandedTotalHeight, t)
-                .coerceAtLeast(minCompactHeightPx)
-
-            layout(totalWidth, layoutHeight) {
-                // Text row: slides from between icons (compact) to full-width top row (expanded)
-                val textX = lerpInt(plusPlaceable.width, 0, t)
-                val compactTextY = (compactTotalHeight - textPlaceable.height) / 2
-                val textY = lerpInt(compactTextY, 0, t)
-                textPlaceable.placeRelative(textX, textY)
-
-                val expandedActionRowTop = textPlaceable.height + rowGapPx
-
-                // + Button: slides down into bottom row
-                val compactPlusY = (compactTotalHeight - plusPlaceable.height) / 2
-                val expandedPlusY = expandedActionRowTop + (actionRowHeightPx - plusPlaceable.height) / 2
-                plusPlaceable.placeRelative(0, lerpInt(compactPlusY, expandedPlusY, t))
-
-                // Selected skills & attachments chips: nestled between + and voice/send in bottom row
-                if (t > 0.05f && chipsPlaceable.width > 0) {
-                    val chipsX = plusPlaceable.width + chipHorizontalGapPx
-                    val chipsY = expandedActionRowTop + (actionRowHeightPx - chipsPlaceable.height) / 2
-                    chipsPlaceable.placeRelative(chipsX, chipsY)
+                        SendStopButton(
+                            isGenerating = isGenerating,
+                            canSend = inputText.isNotBlank() || pendingAttachments.isNotEmpty(),
+                            onSend = {
+                                onSend(inputText)
+                                focusManager.clearFocus()
+                            },
+                            onStop = onStop
+                        )
+                    }
                 }
+            ) { measurables, constraints ->
+                val totalWidth = constraints.maxWidth.coerceAtLeast(0)
+                val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
 
-                // Voice & Send/Stop buttons: slide down into bottom row
-                val compactTrailingY = (compactTotalHeight - trailingPlaceable.height) / 2
-                val expandedTrailingY = expandedActionRowTop + (actionRowHeightPx - trailingPlaceable.height) / 2
-                trailingPlaceable.placeRelative(
-                    totalWidth - trailingPlaceable.width,
-                    lerpInt(compactTrailingY, expandedTrailingY, t)
+                val plusPlaceable = measurables[0].measure(looseConstraints)
+                val trailingPlaceable = measurables[3].measure(looseConstraints)
+
+                val compactTextWidth = (totalWidth - plusPlaceable.width - trailingPlaceable.width)
+                    .coerceAtLeast(0)
+                val textWidth = lerpInt(compactTextWidth, totalWidth, t).coerceIn(0, totalWidth)
+
+                val textPlaceable = measurables[1].measure(
+                    Constraints(
+                        minWidth = textWidth,
+                        maxWidth = textWidth,
+                        minHeight = 0,
+                        maxHeight = Constraints.Infinity
+                    )
                 )
+
+                val chipHorizontalGapPx = 4.dp.roundToPx()
+                val skillsMaxWidth = (totalWidth - plusPlaceable.width - trailingPlaceable.width - chipHorizontalGapPx * 2)
+                    .coerceAtLeast(0)
+                val minActionRowHeightPx = 40.dp.roundToPx()
+
+                val skillsPlaceable = measurables[2].measure(
+                    Constraints(
+                        minWidth = 0,
+                        maxWidth = skillsMaxWidth,
+                        minHeight = 0,
+                        maxHeight = minActionRowHeightPx
+                    )
+                )
+
+                val minCompactHeightPx = 44.dp.roundToPx()
+                val rowGapPx = 6.dp.roundToPx()
+                val actionRowHeightPx = maxOf(
+                    minActionRowHeightPx,
+                    plusPlaceable.height,
+                    trailingPlaceable.height,
+                    skillsPlaceable.height
+                )
+
+                val compactTotalHeight = maxOf(
+                    minCompactHeightPx,
+                    textPlaceable.height,
+                    plusPlaceable.height,
+                    trailingPlaceable.height
+                )
+                val expandedTotalHeight = textPlaceable.height + rowGapPx + actionRowHeightPx
+                val layoutHeight = lerpInt(compactTotalHeight, expandedTotalHeight, t)
+                    .coerceAtLeast(minCompactHeightPx)
+
+                layout(totalWidth, layoutHeight) {
+                    // Text row: slides from between icons (compact) to full-width top row (expanded)
+                    val textX = lerpInt(plusPlaceable.width, 0, t)
+                    val compactTextY = (compactTotalHeight - textPlaceable.height) / 2
+                    val textY = lerpInt(compactTextY, 0, t)
+                    textPlaceable.placeRelative(textX, textY)
+
+                    val expandedActionRowTop = textPlaceable.height + rowGapPx
+
+                    // + Button: slides down into bottom row
+                    val compactPlusY = (compactTotalHeight - plusPlaceable.height) / 2
+                    val expandedPlusY = expandedActionRowTop + (actionRowHeightPx - plusPlaceable.height) / 2
+                    plusPlaceable.placeRelative(0, lerpInt(compactPlusY, expandedPlusY, t))
+
+                    // Selected skills connected button group: nestled between + and voice/send in bottom row
+                    if (t > 0.05f && skillsPlaceable.width > 0) {
+                        val skillsX = plusPlaceable.width + chipHorizontalGapPx
+                        val skillsY = expandedActionRowTop + (actionRowHeightPx - skillsPlaceable.height) / 2
+                        skillsPlaceable.placeRelative(skillsX, skillsY)
+                    }
+
+                    // Voice & Send/Stop buttons: slide down into bottom row
+                    val compactTrailingY = (compactTotalHeight - trailingPlaceable.height) / 2
+                    val expandedTrailingY = expandedActionRowTop + (actionRowHeightPx - trailingPlaceable.height) / 2
+                    trailingPlaceable.placeRelative(
+                        totalWidth - trailingPlaceable.width,
+                        lerpInt(compactTrailingY, expandedTrailingY, t)
+                    )
+                }
             }
         }
     }
@@ -375,25 +440,33 @@ private fun lerpInt(start: Int, stop: Int, fraction: Float): Int {
 }
 
 /**
- * Compact horizontal LazyRow showing selected skills and pending attachments inside the bottom action row.
+ * Material 3 Expressive Connected Button Group displaying up to 2 selected file-creation skills
+ * inside the composer's bottom action bar.
  */
 @Composable
-private fun ActiveContextChipsRow(
+private fun ConnectedSelectedSkillsGroup(
     skills: Set<String>,
-    attachments: List<Att>,
     onRemoveSkill: (String) -> Unit,
-    onRemoveAttachment: (Att) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(34.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    val skillList = remember(skills) {
+        skills.take(ChatViewModel.MAX_ACTIVE_SKILLS)
+    }
+    if (skillList.isEmpty()) return
+
+    val outerCorner = 17.dp
+    val innerCorner = 5.dp
+    val pressedCorner = 11.dp
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Active Skills
-        items(skills.toList(), key = { "skill_$it" }) { skillId ->
+        skillList.forEachIndexed { index, skillId ->
+            val interactionSource = remember(skillId) { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+
             val skill = Skills.byId(skillId)
             val (icon, label) = when (skillId) {
                 Skills.WORD -> Pair(Icons.Rounded.Description, "Word")
@@ -404,15 +477,68 @@ private fun ActiveContextChipsRow(
                 else -> Pair(Icons.Rounded.Description, skill?.name ?: skillId)
             }
 
+            val startRadius by animateDpAsState(
+                targetValue = when {
+                    skillList.size <= 1 || index == 0 -> outerCorner
+                    isPressed -> pressedCorner
+                    else -> innerCorner
+                },
+                animationSpec = spring(
+                    dampingRatio = 0.72f,
+                    stiffness = Spring.StiffnessMedium
+                ),
+                label = "SelectedSkillStartRadius_$skillId"
+            )
+            val endRadius by animateDpAsState(
+                targetValue = when {
+                    skillList.size <= 1 || index == skillList.lastIndex -> outerCorner
+                    isPressed -> pressedCorner
+                    else -> innerCorner
+                },
+                animationSpec = spring(
+                    dampingRatio = 0.72f,
+                    stiffness = Spring.StiffnessMedium
+                ),
+                label = "SelectedSkillEndRadius_$skillId"
+            )
+            val containerColor by animateColorAsState(
+                targetValue = if (isPressed) {
+                    SecondaryContainer
+                } else {
+                    SecondaryContainer.copy(alpha = 0.78f)
+                },
+                animationSpec = tween(durationMillis = 150),
+                label = "SelectedSkillBg_$skillId"
+            )
+            val iconScale by animateFloatAsState(
+                targetValue = if (isPressed) 1.08f else 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.65f,
+                    stiffness = Spring.StiffnessMedium
+                ),
+                label = "SelectedSkillIconScale_$skillId"
+            )
+
+            val segmentShape = RoundedCornerShape(
+                topStart = startRadius.coerceAtLeast(0.dp),
+                bottomStart = startRadius.coerceAtLeast(0.dp),
+                topEnd = endRadius.coerceAtLeast(0.dp),
+                bottomEnd = endRadius.coerceAtLeast(0.dp)
+            )
+
             Surface(
-                shape = CircleShape,
-                color = SecondaryContainer.copy(alpha = 0.72f),
-                shadowElevation = 0.dp
+                onClick = { onRemoveSkill(skillId) },
+                interactionSource = interactionSource,
+                shape = segmentShape,
+                color = containerColor,
+                shadowElevation = 0.dp,
+                border = null,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .height(34.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .padding(start = 8.dp, end = 5.dp, top = 5.dp, bottom = 5.dp)
-                        .widthIn(max = 150.dp),
+                    modifier = Modifier.padding(start = 10.dp, end = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
@@ -420,83 +546,369 @@ private fun ActiveContextChipsRow(
                         imageVector = icon,
                         contentDescription = null,
                         tint = OnSecondaryContainer,
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier
+                            .size(14.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            }
                     )
                     Text(
                         text = label,
                         fontFamily = PlusJakartaSans,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Espresso900,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .clickable { onRemoveSkill(skillId) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Remove skill",
-                            tint = Espresso700,
-                            modifier = Modifier.size(11.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Remove $label skill",
+                        tint = Espresso700,
+                        modifier = Modifier.size(12.dp)
+                    )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Attachment row displayed ABOVE the composer's text input row:
+ * - When any image is selected: renders previews in a Material 3 Expressive Multi-Browse Carousel
+ *   (images as full-bleed photo thumbnails, mixed documents as matching expressive cards).
+ * - When only documents are selected: renders a compact horizontal row of document cards.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ComposerAttachmentsRow(
+    attachments: List<Att>,
+    onRemoveAttachment: (Att) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hasImages = attachments.any { it.isImage }
+
+    if (hasImages) {
+        // Key by count so M3 Carousel recalculates expressive keylines cleanly on add/remove.
+        key(attachments.size) {
+            val carouselState = rememberCarouselState { attachments.size }
+            HorizontalMultiBrowseCarousel(
+                state = carouselState,
+                preferredItemWidth = 116.dp,
+                itemSpacing = 8.dp,
+                minSmallItemWidth = 44.dp,
+                maxSmallItemWidth = 60.dp,
+                contentPadding = PaddingValues(horizontal = 10.dp),
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(94.dp)
+            ) { index ->
+                val att = attachments.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
+                val itemShape = RoundedCornerShape(18.dp)
+                val showRemoveButton = carouselItemInfo.maxSize <= 0f ||
+                    (carouselItemInfo.size / carouselItemInfo.maxSize) >= 0.52f
+
+                if (att.isImage) {
+                    CarouselImagePreviewCard(
+                        att = att,
+                        showRemoveButton = showRemoveButton,
+                        onRemove = { onRemoveAttachment(att) },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .maskClip(itemShape)
+                    )
+                } else {
+                    CarouselDocumentPreviewCard(
+                        att = att,
+                        showRemoveButton = showRemoveButton,
+                        onRemove = { onRemoveAttachment(att) },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .maskClip(itemShape)
+                    )
+                }
+            }
+        }
+    } else {
+        LazyRow(
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            itemsIndexed(
+                items = attachments,
+                key = { index, att -> att.path.ifEmpty { "doc_${att.name}_${att.size}_$index" } }
+            ) { _, att ->
+                CompactDocumentAttachmentCard(
+                    att = att,
+                    onRemove = { onRemoveAttachment(att) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarouselImagePreviewCard(
+    att: Att,
+    showRemoveButton: Boolean,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val thumbnail by rememberAttachmentThumbnail(path = att.path, maxPx = 360)
+    val removeAlpha by animateFloatAsState(
+        targetValue = if (showRemoveButton) 1f else 0f,
+        animationSpec = tween(durationMillis = 120),
+        label = "ImgRemoveAlpha"
+    )
+
+    Box(
+        modifier = modifier.background(Espresso100),
+        contentAlignment = Alignment.Center
+    ) {
+        val bmp = thumbnail
+        if (bmp != null) {
+            Image(
+                bitmap = bmp,
+                contentDescription = att.name.ifEmpty { "Attached image" },
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Image,
+                contentDescription = null,
+                tint = Espresso400,
+                modifier = Modifier.size(26.dp)
+            )
         }
 
-        // Pending Attachments
-        items(attachments, key = { "att_${it.name}_${it.size}" }) { att ->
-            Surface(
-                shape = CircleShape,
-                color = Espresso100,
-                shadowElevation = 0.dp
+        if (removeAlpha > 0.05f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(22.dp)
+                    .graphicsLayer { alpha = removeAlpha }
+                    .clip(CircleShape)
+                    .background(Espresso950.copy(alpha = 0.68f))
+                    .clickable(enabled = showRemoveButton, onClick = onRemove),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Remove ${att.name}",
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarouselDocumentPreviewCard(
+    att: Att,
+    showRemoveButton: Boolean,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val style = remember(att.name) { docBadgeStyle(att.name) }
+    val subtitle = remember(att.summary, att.size) { formatAttachmentSubtitle(att) }
+    val removeAlpha by animateFloatAsState(
+        targetValue = if (showRemoveButton) 1f else 0f,
+        animationSpec = tween(durationMillis = 120),
+        label = "DocRemoveAlpha"
+    )
+
+    Box(
+        modifier = modifier
+            .background(Espresso100)
+            .padding(10.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Box(
                     modifier = Modifier
-                        .padding(start = 8.dp, end = 5.dp, top = 5.dp, bottom = 5.dp)
-                        .widthIn(max = 160.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(style.badgeColor),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (att.isImage) Icons.Rounded.Image else Icons.Rounded.AttachFile,
-                        contentDescription = null,
-                        tint = Espresso700,
-                        modifier = Modifier.size(13.dp)
-                    )
                     Text(
-                        text = att.name,
+                        text = style.shortLabel,
                         fontFamily = PlusJakartaSans,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Espresso900,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        maxLines = 1
                     )
+                }
+
+                if (removeAlpha > 0.05f) {
                     Box(
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(22.dp)
+                            .graphicsLayer { alpha = removeAlpha }
                             .clip(CircleShape)
-                            .clickable { onRemoveAttachment(att) },
+                            .background(Espresso200)
+                            .clickable(enabled = showRemoveButton, onClick = onRemove),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Remove attachment",
-                            tint = Espresso500,
-                            modifier = Modifier.size(11.dp)
+                            contentDescription = "Remove ${att.name}",
+                            tint = Espresso700,
+                            modifier = Modifier.size(13.dp)
                         )
                     }
                 }
             }
+
+            Column {
+                Text(
+                    text = att.name.ifEmpty { "Document" },
+                    fontFamily = PlusJakartaSans,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Espresso950,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle.isNotEmpty()) {
+                    Text(
+                        text = subtitle,
+                        fontFamily = Inter,
+                        fontSize = 10.sp,
+                        color = Espresso500,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun CompactDocumentAttachmentCard(
+    att: Att,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val style = remember(att.name) { docBadgeStyle(att.name) }
+    val subtitle = remember(att.summary, att.size) { formatAttachmentSubtitle(att) }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Espresso100,
+        shadowElevation = 0.dp,
+        modifier = modifier
+            .height(50.dp)
+            .widthIn(min = 136.dp, max = 196.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 8.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(style.badgeColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = style.shortLabel,
+                    fontFamily = PlusJakartaSans,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    maxLines = 1
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = att.name.ifEmpty { "Document" },
+                    fontFamily = PlusJakartaSans,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Espresso950,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle.isNotEmpty()) {
+                    Text(
+                        text = subtitle,
+                        fontFamily = Inter,
+                        fontSize = 10.5.sp,
+                        color = Espresso500,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(Espresso200.copy(alpha = 0.75f))
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Remove ${att.name}",
+                    tint = Espresso700,
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+        }
+    }
+}
+
+private data class DocBadgeStyle(
+    val badgeColor: Color,
+    val shortLabel: String
+)
+
+private fun docBadgeStyle(fileName: String): DocBadgeStyle {
+    val ext = FileNames.extension(fileName).lowercase(Locale.ROOT)
+    return when (ext) {
+        "pdf" -> DocBadgeStyle(BadgePdf, "PDF")
+        "doc", "docx" -> DocBadgeStyle(BadgeDocx, "DOC")
+        "ppt", "pptx" -> DocBadgeStyle(BadgePptx, "PPT")
+        "xls", "xlsx", "csv" -> DocBadgeStyle(BadgeXlsx, if (ext == "csv") "CSV" else "XLS")
+        else -> DocBadgeStyle(
+            Espresso700,
+            ext.uppercase(Locale.ROOT).take(4).ifEmpty { "DOC" }
+        )
+    }
+}
+
+private fun formatAttachmentSubtitle(att: Att): String {
+    if (!att.summary.isNullOrBlank()) return att.summary
+    val bytes = att.size
+    if (bytes <= 0L) return ""
+    return when {
+        bytes >= 1024 * 1024 -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
+        bytes >= 1024 -> "${bytes / 1024} KB"
+        else -> "$bytes B"
     }
 }
 
