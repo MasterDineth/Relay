@@ -69,9 +69,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Full-bleed chat overlay container:
- * - Layer 1 (Back): MessageTimeline / HomeEmptyState filling fillMaxSize() with proper top/bottom safe padding.
- * - Layer 2 (Top Overlay): Floating translucent TopChatBar; auto-hides alongside system status bar on scroll down.
- * - Layer 3 (Bottom Overlay): Floating translucent scroll-to-bottom button + auto-hiding FloatingComposerDock.
+ * - Layer 1 (Back): Haze blur source containing MessageTimeline / HomeEmptyState with proper safe padding.
+ * - Layer 2 (Top Overlay): Floating soft-glass TopChatBar; enters fullscreen (hiding status bar, header,
+ *   and composer) only when scrolling in an active chat screen.
+ * - Layer 3 (Bottom Overlay): Soft-glass scroll-to-bottom button + auto-hiding FloatingComposerDock.
  */
 @Composable
 fun ChatScreen(
@@ -128,7 +129,7 @@ fun ChatScreen(
         wasImeVisible = isImeVisible
     }
 
-    // Nested scroll connection for hiding top header, status bar, and chat bar while scrolling in chat screen
+    // Nested scroll connection for fullscreen reading while scrolling in the chat screen
     val nestedScrollConnection = remember(listState, keepChromeVisible) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -179,7 +180,7 @@ fun ChatScreen(
         isComposerVisible = true
     }
 
-    // Hide Android system status bar when scrolling down in chat screen, restore when scrolling up or leaving
+    // Fullscreen status bar hiding ONLY while scrolling down in an active chat screen
     val shouldHideStatusBar = !keepChromeVisible && !isHeaderVisible
     LaunchedEffect(shouldHideStatusBar, view) {
         if (!view.isInEditMode) {
@@ -222,14 +223,14 @@ fun ChatScreen(
         }
     }
 
-    // Cache non-zero status bar inset so hiding the system status bar never causes a layout jump
-    val rawStatusBarsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Cache non-zero status bar inset so hiding the system status bar on scroll never causes a layout jump
+    val rawStatusBarsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().coerceAtLeast(0.dp)
     var cachedStatusBarsTop by remember { mutableStateOf(rawStatusBarsTop) }
     if (rawStatusBarsTop > 0.dp && rawStatusBarsTop != cachedStatusBarsTop) {
         cachedStatusBarsTop = rawStatusBarsTop
     }
-    val effectiveStatusBarsTop = if (rawStatusBarsTop > 0.dp) rawStatusBarsTop else cachedStatusBarsTop
-    val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val effectiveStatusBarsTop = (if (rawStatusBarsTop > 0.dp) rawStatusBarsTop else cachedStatusBarsTop).coerceAtLeast(0.dp)
+    val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(0.dp)
 
     val chatContentPadding = PaddingValues(
         top = effectiveStatusBarsTop + 72.dp,

@@ -172,10 +172,10 @@ fun ExpressiveConnectedButtonGroup(
             )
 
             val shape = RoundedCornerShape(
-                topStart = startRadius,
-                bottomStart = startRadius,
-                topEnd = endRadius,
-                bottomEnd = endRadius
+                topStart = startRadius.coerceAtLeast(0.dp),
+                bottomStart = startRadius.coerceAtLeast(0.dp),
+                topEnd = endRadius.coerceAtLeast(0.dp),
+                bottomEnd = endRadius.coerceAtLeast(0.dp)
             )
 
             Surface(
@@ -186,7 +186,7 @@ fun ExpressiveConnectedButtonGroup(
                 border = null,
                 shadowElevation = 0.dp,
                 modifier = Modifier
-                    .weight(animatedWeight)
+                    .weight(animatedWeight.coerceAtLeast(0.2f))
                     .height(itemHeight)
             ) {
                 if (layout == ConnectedButtonLayout.VERTICAL) {

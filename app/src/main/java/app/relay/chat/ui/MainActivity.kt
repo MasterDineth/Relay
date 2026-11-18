@@ -170,7 +170,7 @@ fun RelayAppRoot(
             targetValue = if (isSheetOpen) 10.dp else 0.dp,
             label = "sheetBlur"
         )
-        val totalBlurRadius = (drawerOpenFraction * 12).dp + sheetBlurRadius
+        val totalBlurRadius = ((drawerOpenFraction.coerceAtLeast(0f) * 12).dp + sheetBlurRadius.coerceAtLeast(0.dp)).coerceAtLeast(0.dp)
         val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && totalBlurRadius > 0.dp) {
             Modifier.blur(totalBlurRadius)
         } else {

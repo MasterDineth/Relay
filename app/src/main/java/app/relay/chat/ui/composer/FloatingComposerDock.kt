@@ -158,7 +158,7 @@ fun FloatingComposerDock(
         label = "PlusRotation"
     )
 
-    val dockShape = RoundedCornerShape(cornerRadius)
+    val dockShape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp))
 
     Surface(
         modifier = modifier
@@ -169,7 +169,7 @@ fun FloatingComposerDock(
                 shape = dockShape,
                 tint = glassTint,
                 fallbackColor = if (isExpanded) SoftGlassElevatedTint.copy(alpha = 0.96f) else SoftGlassTint.copy(alpha = 0.94f),
-                blurRadius = glassBlurRadius
+                blurRadius = glassBlurRadius.coerceAtLeast(0.dp)
             ),
         shape = dockShape,
         color = Color.Transparent,
