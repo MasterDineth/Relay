@@ -1,5 +1,6 @@
 package app.relay.chat.ui
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -10,10 +11,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -44,7 +49,11 @@ import app.relay.chat.ui.theme.Espresso950
 import app.relay.chat.ui.theme.PlusJakartaSans
 import app.relay.chat.ui.theme.SoftGlassTint
 import app.relay.chat.ui.theme.softGlass
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 
 @Composable
 fun TopChatBar(
@@ -87,21 +96,49 @@ fun TopChatBar(
     )
 
     val glassTint = SoftGlassTint.copy(alpha = 0.74f)
+    val statusBarsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().coerceAtLeast(0.dp)
+    // Lower edge of the 44.dp header buttons (statusBarsTop + 8.dp top padding + 44.dp button height + 2.dp)
+    val gradualBlurHeight = statusBarsTop + 54.dp
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Espresso50.copy(alpha = 0.62f),
-                        Color.Transparent
-                    ),
-                    startY = 0f,
-                    endY = 104f
+    Box(modifier = modifier.fillMaxWidth()) {
+        // Gentle progressive status-bar blur: starts at 0% right at the lower edge of the header buttons
+        // and gradually strengthens linearly up to a soft blur across the status bar.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(gradualBlurHeight)
+                .align(Alignment.TopCenter)
+                .then(
+                    if (hazeState != null) {
+                        Modifier.hazeEffect(
+                            state = hazeState,
+                            style = HazeStyle(
+                                backgroundColor = Espresso50,
+                                tint = HazeTint(Espresso50.copy(alpha = 0.34f)),
+                                blurRadius = 18.dp,
+                                noiseFactor = 0.02f,
+                                fallbackTint = HazeTint(Espresso50.copy(alpha = 0.78f))
+                            )
+                        ) {
+                            progressive = HazeProgressive.verticalGradient(
+                                startIntensity = 1f,
+                                endIntensity = 0f,
+                                easing = LinearEasing
+                            )
+                        }
+                    } else {
+                        Modifier.background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Espresso50.copy(alpha = 0.85f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                    }
                 )
-            )
-    ) {
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
