@@ -52,11 +52,12 @@ public final class SecureStore {
         sp.edit().clear().apply();
     }
 
-    /** "sk-or-v1-ab…wxyz" for display; never the whole key. */
+    /** "sk-or-v1-••••••••xxxx" or "Not configured" for display; never the whole key. */
     public static String mask(String key) {
-        if (key == null || key.isEmpty()) return "Not set";
-        if (key.length() <= 12) return "\u2022\u2022\u2022\u2022\u2022\u2022";
-        return key.substring(0, 9) + "\u2026" + key.substring(key.length() - 4);
+        if (key == null || key.trim().isEmpty()) return "Not configured";
+        String trimmed = key.trim();
+        if (trimmed.length() <= 12) return "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+        return trimmed.substring(0, 9) + "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" + trimmed.substring(trimmed.length() - 4);
     }
 
     private static SecretKey secretKey() throws Exception {

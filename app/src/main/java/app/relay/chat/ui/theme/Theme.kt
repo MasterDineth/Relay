@@ -11,6 +11,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
+import app.relay.chat.ui.Accents
+
 val LightWarmEspressoScheme = lightColorScheme(
     primary = Espresso900,
     onPrimary = SurfaceLowest,
@@ -63,12 +67,40 @@ val DarkRoastEspressoScheme = darkColorScheme(
     outlineVariant = DarkBorder
 )
 
+fun getSchemeForAccent(darkTheme: Boolean, accentId: String?): ColorScheme {
+    val id = accentId?.lowercase() ?: Accents.ESPRESSO
+    val accentColor = Color(Accents.color(id))
+    return if (darkTheme) {
+        val darkAccent = when (id) {
+            Accents.TERRACOTTA -> Color(0xFFFFB4A1)
+            Accents.CARAMEL -> Color(0xFFFFB77B)
+            Accents.COCOA -> Color(0xFFD7C2B9)
+            Accents.OLIVE -> Color(0xFFB8CD9D)
+            Accents.INK -> Color(0xFFE6E1E5)
+            else -> DarkPrimary
+        }
+        DarkRoastEspressoScheme.copy(
+            primary = darkAccent,
+            secondary = darkAccent,
+            tertiary = darkAccent
+        )
+    } else {
+        val lightPrimary = if (id == Accents.ESPRESSO) Espresso900 else accentColor
+        LightWarmEspressoScheme.copy(
+            primary = lightPrimary,
+            secondary = lightPrimary,
+            tertiary = lightPrimary
+        )
+    }
+}
+
 @Composable
 fun RelayTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    accentId: String = Accents.ESPRESSO,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkRoastEspressoScheme else LightWarmEspressoScheme
+    val colorScheme = getSchemeForAccent(darkTheme, accentId)
 
     val view = LocalView.current
     if (!view.isInEditMode) {

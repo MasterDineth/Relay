@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -52,7 +54,10 @@ fun ProfileQuotaCard(
     userSubtitle: String,
     requestsToday: Int,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    dailyFreeLimit: Int = 20,
+    isKeyConfigured: Boolean = true,
+    badgeText: String = if (isKeyConfigured) "PRO" else "FREE"
 ) {
     SettingsSurfaceCard(
         palette = palette,
@@ -74,11 +79,11 @@ fun ProfileQuotaCard(
                         .warmShadow(
                             elevation = 3.dp,
                             shape = CircleShape,
-                            ambientColor = PrimaryEspresso.copy(alpha = 0.16f),
-                            spotColor = PrimaryEspresso.copy(alpha = 0.24f)
+                            ambientColor = palette.primaryFill.copy(alpha = 0.16f),
+                            spotColor = palette.primaryFill.copy(alpha = 0.24f)
                         )
                         .clip(CircleShape)
-                        .background(PrimaryEspresso),
+                        .background(palette.primaryFill),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -86,7 +91,7 @@ fun ProfileQuotaCard(
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.Bold,
                         fontSize = 19.sp,
-                        color = Color.White
+                        color = palette.onPrimaryFill
                     )
                 }
 
@@ -96,13 +101,13 @@ fun ProfileQuotaCard(
                         .offset(x = 2.dp, y = 2.dp)
                         .size(20.dp)
                         .clip(CircleShape)
-                        .background(AmberAccent),
+                        .background(if (isKeyConfigured) AmberAccent else palette.surfaceContainerHigh),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Verified,
-                        contentDescription = "Verified direct account",
-                        tint = Color.White,
+                        imageVector = if (isKeyConfigured) Icons.Rounded.Verified else Icons.Rounded.Bolt,
+                        contentDescription = if (isKeyConfigured) "Verified direct account" else "Free tier",
+                        tint = if (isKeyConfigured) Color.White else palette.onSurfaceVariant,
                         modifier = Modifier.size(13.dp)
                     )
                 }
@@ -126,15 +131,15 @@ fun ProfileQuotaCard(
                     )
                     Surface(
                         shape = CircleShape,
-                        color = palette.primaryFixed
+                        color = if (isKeyConfigured) palette.primaryFixed else palette.surfaceContainerHigh
                     ) {
                         Text(
-                            text = "PRO",
+                            text = badgeText,
                             fontFamily = JetBrainsMono,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
                             letterSpacing = 0.6.sp,
-                            color = palette.onPrimaryFixed,
+                            color = if (isKeyConfigured) palette.onPrimaryFixed else palette.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -162,25 +167,65 @@ fun ProfileQuotaCard(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                val safeLimit = if (dailyFreeLimit > 0) dailyFreeLimit else 20
+                val progressFraction = (requestsToday.toFloat() / safeLimit).coerceIn(0f, 1f)
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bolt,
-                        contentDescription = null,
-                        tint = palette.amberDeep,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "$requestsToday requests today \u2022 Free pool",
-                        fontFamily = Inter,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp,
-                        color = palette.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bolt,
+                                contentDescription = null,
+                                tint = palette.amberDeep,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = "$requestsToday requests today",
+                                fontFamily = Inter,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = palette.onSurface
+                            )
+                        }
+                        Text(
+                            text = "$requestsToday of $safeLimit daily free queries",
+                            fontFamily = JetBrainsMono,
+                            fontSize = 11.sp,
+                            color = palette.onSurfaceVariant
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(palette.surfaceContainer)
+                    ) {
+                        if (progressFraction > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(progressFraction.coerceAtLeast(0.04f))
+                                    .fillMaxHeight()
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(palette.primaryFill, SecondaryCocoa, palette.amberDeep)
+                                        )
+                                    )
+                            )
+                        }
+                    }
                 }
             }
         }

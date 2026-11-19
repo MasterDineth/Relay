@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import app.relay.chat.BuildConfig
 import app.relay.chat.core.model.RoutePrefs
 import app.relay.chat.data.Prefs
+import app.relay.chat.ui.Accents
 
 enum class SettingsCategory(
     val title: String,
@@ -105,12 +106,12 @@ enum class LockTimeout(val prefKey: String, val label: String) {
 }
 
 enum class AccentOption(val id: String, val label: String, val color: Color) {
-    ESPRESSO("espresso", "Espresso", Color(0xFF3E2723)),
-    TERRACOTTA("terracotta", "Terracotta", Color(0xFF8C3A27)),
-    CARAMEL("caramel", "Caramel", Color(0xFFB45309)),
-    COCOA("cocoa", "Cocoa", Color(0xFF5D4037)),
-    OLIVE("olive", "Olive", Color(0xFF4E5D37)),
-    INK("ink", "Ink", Color(0xFF1C1B1F));
+    ESPRESSO(Accents.ESPRESSO, "Espresso", Color(0xFF3E2723)),
+    TERRACOTTA(Accents.TERRACOTTA, "Terracotta", Color(0xFF8C3A27)),
+    CARAMEL(Accents.CARAMEL, "Caramel", Color(0xFFB45309)),
+    COCOA(Accents.COCOA, "Cocoa", Color(0xFF5D4037)),
+    OLIVE(Accents.OLIVE, "Olive", Color(0xFF4E5D37)),
+    INK(Accents.INK, "Ink", Color(0xFF1C1B1F));
 
     companion object {
         fun fromId(id: String?): AccentOption =
@@ -162,6 +163,8 @@ data class SettingsUiState(
     val usageAllTime: UsageMetrics = UsageMetrics(),
     val openRouterKeyRaw: String = "",
     val openRouterKeyMasked: String = "Not configured",
+    val isKeyConnected: Boolean = false,
+    val keyBadgeText: String = "PRO",
     val anthropicKeyMasked: String? = null,
     val openAiKeyMasked: String? = null,
     val routingBias: RoutePrefs.Bias = RoutePrefs.Bias.BALANCED,

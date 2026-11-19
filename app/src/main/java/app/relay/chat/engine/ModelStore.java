@@ -46,7 +46,7 @@ public final class ModelStore {
         listeners.remove(l);
     }
 
-    private void notifyChanged() {
+    public void notifyChanged() {
         Async.main(new Runnable() {
             @Override
             public void run() {

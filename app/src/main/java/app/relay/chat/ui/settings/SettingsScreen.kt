@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.relay.chat.ui.ChatViewModel
 import app.relay.chat.ui.Haptics
 import app.relay.chat.ui.theme.Inter
 import app.relay.chat.ui.theme.JetBrainsMono
@@ -73,7 +74,8 @@ import app.relay.chat.ui.theme.warmShadow
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SettingsViewModel = viewModel()
+    viewModel: SettingsViewModel = viewModel(),
+    chatViewModel: ChatViewModel? = null
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -182,7 +184,7 @@ fun SettingsScreen(
                                     viewModel = viewModel,
                                     onEditOpenRouterKey = { showOpenRouterKeyDialog = true },
                                     onEditDirectProvider = { editingProvider = it },
-                                    onOpenOpenRouterDashboard = { openBrowser(context, "https://openrouter.ai") },
+                                    onOpenOpenRouterDashboard = { openBrowser(context, "https://openrouter.ai/settings/keys") },
                                     onChangeMasterPin = { showMasterPinDialog = true },
                                     onRequestDeleteAllChats = { showDeleteAllDialog = true },
                                     palette = palette
@@ -257,7 +259,7 @@ fun SettingsScreen(
                                     viewModel = viewModel,
                                     onEditOpenRouterKey = { showOpenRouterKeyDialog = true },
                                     onEditDirectProvider = { editingProvider = it },
-                                    onOpenOpenRouterDashboard = { openBrowser(context, "https://openrouter.ai") },
+                                    onOpenOpenRouterDashboard = { openBrowser(context, "https://openrouter.ai/settings/keys") },
                                     onChangeMasterPin = { showMasterPinDialog = true },
                                     onRequestDeleteAllChats = { showDeleteAllDialog = true },
                                     palette = palette
@@ -331,7 +333,9 @@ fun SettingsScreen(
         DeleteAllChatsDialog(
             onDismiss = { showDeleteAllDialog = false },
             onConfirmDelete = {
-                viewModel.deleteAllChats()
+                viewModel.deleteAllChats {
+                    chatViewModel?.startDraft()
+                }
                 showDeleteAllDialog = false
             },
             palette = palette
@@ -488,6 +492,9 @@ private fun MasterColumnBody(
         userInitials = uiState.userInitials,
         userSubtitle = uiState.userSubtitle,
         requestsToday = uiState.requestsToday,
+        dailyFreeLimit = uiState.dailyFreeLimit,
+        isKeyConfigured = uiState.isKeyConnected,
+        badgeText = uiState.keyBadgeText,
         palette = palette
     )
 
@@ -679,7 +686,7 @@ private fun SettingsDetailContent(
                 },
                 onSelectHapticStrength = { strength ->
                     viewModel.setHapticStrength(strength)
-                    Haptics.play(view, Haptics.Kind.SELECT)
+                    Haptics.sample(view, strength)
                 },
                 onToggleTypingHaptics = { enabled ->
                     viewModel.setTypingHapticsEnabled(enabled)

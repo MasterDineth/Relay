@@ -2,8 +2,13 @@ package app.relay.chat.ui.settings
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -46,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -256,6 +262,21 @@ private fun CatalogActionCard(
     palette: SettingsPalette,
     modifier: Modifier = Modifier
 ) {
+    val rotation by if (isBusy) {
+        val infiniteTransition = rememberInfiniteTransition(label = "spinTransition")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "spinAngle"
+        )
+    } else {
+        remember { mutableStateOf(0f) }
+    }
+
     SettingsSurfaceCard(
         palette = palette,
         cornerRadius = 16.dp,
@@ -295,20 +316,14 @@ private fun CatalogActionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                if (isBusy) {
-                    CircularProgressIndicator(
-                        strokeWidth = 2.dp,
-                        color = palette.primaryText,
-                        modifier = Modifier.size(16.dp)
-                    )
-                } else {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (emphasizeButton) palette.primaryText else palette.onSurfaceVariant,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (emphasizeButton) palette.primaryText else palette.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(17.dp)
+                        .rotate(rotation)
+                )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = buttonLabel,

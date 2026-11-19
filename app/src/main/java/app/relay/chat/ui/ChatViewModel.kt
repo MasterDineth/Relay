@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -248,10 +249,18 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
     private var draftMode: String = Chat.AUTO
     private var draftModel: String = ""
 
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key == "bias" || key == "self_escalation" || key == "allow_paid" || key == "auto_route" || key == "manual_model" || key == "blocked" || key == "favorites") {
+            updateChatUiState()
+            updateModelSheetUiState()
+        }
+    }
+
     init {
         app.store.addObserver(this)
         app.engine.setListener(this)
         app.models.addListener(this)
+        app.prefs.raw().registerOnSharedPreferenceChangeListener(prefsListener)
         usage.value = app.prefs.requestsToday()
         startDraft()
         updateHistoryGroups()
@@ -722,6 +731,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
                 chat.postValue(c)
                 updateChatUiState(newChat = c, newHistory = history)
                 return
+            } else {
+                startDraft()
+                return
             }
         }
         updateChatUiState(newHistory = history)
@@ -754,6 +766,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
     override fun onCleared() {
         app.store.removeObserver(this)
         app.models.removeListener(this)
+        app.prefs.raw().unregisterOnSharedPreferenceChangeListener(prefsListener)
         super.onCleared()
     }
 

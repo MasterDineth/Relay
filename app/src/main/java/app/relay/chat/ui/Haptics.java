@@ -68,6 +68,19 @@ public final class Haptics {
         }
     }
 
+    /** Triggers a sample tactile tick at the given strength setting. */
+    public static void sample(View v, int strength) {
+        if (!systemAllows()) return;
+        float s = strength == 0 ? 0.55f : strength == 2 ? 1f : 0.82f;
+        try {
+            if (primitives && Prim.play(vibrator, new int[]{Prim.TICK}, new float[]{0.8f * s}, new int[]{0})) return;
+            if (v != null && playConstant(v, Kind.SELECT)) return;
+            playOneShot(Kind.SELECT, s);
+        } catch (RuntimeException ignore) {
+            // haptics must never crash the app
+        }
+    }
+
     // ------------------------------------------------------------------ primitives (API 30+)
 
     private static boolean playPrimitive(Kind k, float s) {

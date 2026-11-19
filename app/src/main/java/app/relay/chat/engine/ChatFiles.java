@@ -1,13 +1,14 @@
 package app.relay.chat.engine;
 
+import android.content.Context;
 import java.io.File;
 
-/** File-name helpers shared by the engine and the attachment code. */
-final class ChatFiles {
+/** Helpers for chat file and attachment storage operations. */
+public final class ChatFiles {
     private ChatFiles() {}
 
     /** "Plan.docx" -> "Plan (2).docx" when "Plan.docx" already exists; never overwrites. */
-    static File unique(File dir, String name) {
+    public static File unique(File dir, String name) {
         File f = new File(dir, name);
         if (!f.exists()) return f;
         int dot = name.lastIndexOf('.');
@@ -19,5 +20,15 @@ final class ChatFiles {
             if (!candidate.exists()) return candidate;
             n++;
         }
+    }
+
+    /** Deletes all chat attachments across all conversations. */
+    public static void deleteAll(Context context) {
+        FileOps.deleteAllChatFiles(context);
+    }
+
+    /** Deletes attachments for a specific chat. */
+    public static void deleteChat(Context context, long chatId) {
+        FileOps.deleteChatFiles(context, chatId);
     }
 }

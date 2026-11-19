@@ -132,8 +132,11 @@ data class SettingsPalette(
 
 @Composable
 fun rememberSettingsPalette(): SettingsPalette {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return remember(isDark) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.background.luminance() < 0.5f
+    val dynamicPrimary = colorScheme.primary
+    val dynamicOnPrimary = colorScheme.onPrimary
+    return remember(isDark, dynamicPrimary) {
         if (isDark) {
             SettingsPalette(
                 isDark = true,
@@ -149,9 +152,9 @@ fun rememberSettingsPalette(): SettingsPalette {
                 onSurface = DarkOnSurface,
                 onSurfaceVariant = DarkOnSurfaceVariant,
                 outline = DarkBorder,
-                primaryFill = DarkPrimary,
-                onPrimaryFill = OnDarkPrimary,
-                primaryText = DarkPrimary,
+                primaryFill = dynamicPrimary,
+                onPrimaryFill = dynamicOnPrimary,
+                primaryText = dynamicPrimary,
                 primaryFixed = DarkTonal,
                 onPrimaryFixed = DarkOnSurfaceVariant,
                 amberAccent = StatusStreaming,
@@ -179,9 +182,9 @@ fun rememberSettingsPalette(): SettingsPalette {
                 onSurface = Espresso950,
                 onSurfaceVariant = Espresso700,
                 outline = Espresso400,
-                primaryFill = Espresso900,
-                onPrimaryFill = Color.White,
-                primaryText = Espresso900,
+                primaryFill = dynamicPrimary,
+                onPrimaryFill = dynamicOnPrimary,
+                primaryText = dynamicPrimary,
                 primaryFixed = SecondaryContainer,
                 onPrimaryFixed = OnSecondaryContainer,
                 amberAccent = StatusStreaming,
@@ -191,8 +194,8 @@ fun rememberSettingsPalette(): SettingsPalette {
                 onErrorContainer = OnErrorContainer,
                 inverseSurface = Espresso950,
                 inverseOnSurface = Espresso50,
-                shadowAmbient = Espresso900.copy(alpha = 0.05f),
-                shadowSpot = Espresso900.copy(alpha = 0.08f)
+                shadowAmbient = dynamicPrimary.copy(alpha = 0.05f),
+                shadowSpot = dynamicPrimary.copy(alpha = 0.08f)
             )
         }
     }

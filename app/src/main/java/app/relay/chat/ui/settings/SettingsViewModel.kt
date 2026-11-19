@@ -4,15 +4,20 @@ import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.text.format.DateUtils
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.relay.chat.RelayApp
 import app.relay.chat.core.model.RoutePrefs
+import app.relay.chat.core.net.ApiError
+import app.relay.chat.core.net.OpenRouterApi
 import app.relay.chat.data.ChatStore
 import app.relay.chat.data.Msg
 import app.relay.chat.data.Prefs
 import app.relay.chat.data.SecureStore
+import app.relay.chat.engine.ChatEngine
+import app.relay.chat.engine.ChatFiles
 import app.relay.chat.engine.FileOps
 import app.relay.chat.engine.ModelStore
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +39,8 @@ import kotlin.math.roundToLong
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application),
     ModelStore.Listener,
-    ChatStore.Observer {
+    ChatStore.Observer,
+    ChatEngine.Listener {
 
     private val app: RelayApp = RelayApp.get(application)
 
@@ -49,12 +55,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     init {
         app.models.addListener(this)
         app.store.addObserver(this)
+        app.engine.addListener(this)
         refreshTelemetryAndStorage()
+        refreshKeyInfoSilently()
     }
 
     override fun onCleared() {
         app.models.removeListener(this)
         app.store.removeObserver(this)
+        app.engine.removeListener(this)
         super.onCleared()
     }
 
@@ -68,6 +77,31 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     override fun onMessagesChanged(chatId: Long) {
         refreshTelemetryAndStorage()
+    }
+
+    override fun onRunning(chatId: Long, running: Boolean) {}
+
+    override fun onQuota(requestsToday: Int) {
+        _uiState.update { it.copy(requestsToday = requestsToday) }
+        refreshTelemetryAndStorage()
+    }
+
+    private fun refreshKeyInfoSilently() {
+        val key = app.secure.key ?: ""
+        if (key.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val info = OpenRouterApi(key).keyInfo()
+                val masked = formatMaskedKey(key)
+                _uiState.update {
+                    it.copy(
+                        isKeyConnected = true,
+                        keyBadgeText = if (info.freeTier) "FREE" else "PRO",
+                        userSubtitle = if (!info.label.isNullOrBlank()) "${info.label} \u2022 $masked" else masked
+                    )
+                }
+            } catch (_: Exception) {}
+        }
     }
 
     private fun buildInitialState(): SettingsUiState {
@@ -85,6 +119,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             requestsToday = prefs.requestsToday(),
             openRouterKeyRaw = orKey,
             openRouterKeyMasked = maskedKey,
+            isKeyConnected = orKey.isNotEmpty(),
+            keyBadgeText = if (orKey.isNotEmpty()) "PRO" else "FREE",
             anthropicKeyMasked = anthropicKey.takeIf { it.isNotEmpty() }?.let(::formatMaskedKey),
             openAiKeyMasked = openAiKey.takeIf { it.isNotEmpty() }?.let(::formatMaskedKey),
             routingBias = prefs.bias(),
@@ -288,16 +324,67 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun updateOpenRouterKey(newKey: String) {
         val trimmed = newKey.trim()
-        app.secure.key = trimmed
-        val masked = formatMaskedKey(trimmed)
-        _uiState.update {
-            it.copy(
-                openRouterKeyRaw = trimmed,
-                openRouterKeyMasked = masked,
-                userSubtitle = if (trimmed.isNotEmpty()) masked else "openrouter.ai \u2022 Direct client"
-            )
+        if (trimmed.isEmpty()) {
+            app.secure.key = ""
+            val masked = "Not configured"
+            _uiState.update {
+                it.copy(
+                    openRouterKeyRaw = "",
+                    openRouterKeyMasked = masked,
+                    isKeyConnected = false,
+                    keyBadgeText = "FREE",
+                    userSubtitle = "Not configured"
+                )
+            }
+            app.models.refreshAsync()
+            showToast("OpenRouter API key cleared")
+            return
         }
-        showToast(if (trimmed.isNotEmpty()) "API key updated and encrypted" else "OpenRouter API key cleared")
+
+        viewModelScope.launch {
+            showToast("Validating API key...")
+            try {
+                val info = withContext(Dispatchers.IO) {
+                    OpenRouterApi(trimmed).keyInfo()
+                }
+                app.secure.key = trimmed
+                val masked = formatMaskedKey(trimmed)
+                val badge = if (info.freeTier) "FREE" else "PRO"
+                _uiState.update {
+                    it.copy(
+                        openRouterKeyRaw = trimmed,
+                        openRouterKeyMasked = masked,
+                        isKeyConnected = true,
+                        keyBadgeText = badge,
+                        userSubtitle = if (!info.label.isNullOrBlank()) "${info.label} \u2022 $masked" else masked
+                    )
+                }
+                app.models.refreshAsync()
+                showToast("OpenRouter key verified and saved ($badge)")
+            } catch (e: ApiError) {
+                val err = if (e.kind == ApiError.Kind.AUTH) {
+                    "OpenRouter says this key isn't valid. Copy it again from openrouter.ai/keys."
+                } else {
+                    e.userMessage()
+                }
+                showToast(err)
+            } catch (e: Exception) {
+                // If offline / network error, save key locally so user can still proceed
+                app.secure.key = trimmed
+                val masked = formatMaskedKey(trimmed)
+                _uiState.update {
+                    it.copy(
+                        openRouterKeyRaw = trimmed,
+                        openRouterKeyMasked = masked,
+                        isKeyConnected = true,
+                        keyBadgeText = "PRO",
+                        userSubtitle = masked
+                    )
+                }
+                app.models.refreshAsync()
+                showToast("API key saved locally")
+            }
+        }
     }
 
     fun copyOpenRouterKey() {
@@ -309,7 +396,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
         val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText("OpenRouter API Key", key))
-        showToast("Encrypted key copied to clipboard")
+        showToast("API key copied to clipboard")
     }
 
     fun updateDirectProviderKey(provider: DirectProvider, newKey: String) {
@@ -366,6 +453,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             return
         }
         app.prefs.setBlocked(emptySet())
+        app.models.notifyChanged()
         _uiState.update { it.copy(hiddenModelCount = 0) }
         showToast("Restored $count hidden model${if (count == 1) "" else "s"}")
     }
@@ -530,9 +618,31 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     sb.appendLine()
                 }
             }
+            val exportText = sb.toString()
+            val exportFile = File(app.cacheDir, "relay-chats.md")
+            try {
+                exportFile.writeText(exportText, Charsets.UTF_8)
+            } catch (_: Exception) {}
+
             withContext(Dispatchers.Main) {
-                FileOps.shareText(app, sb.toString(), "relay-chats.md")
-                showToast("Export ready: relay-chats.md")
+                try {
+                    val uri = FileOps.uri(app, exportFile)
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/markdown"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, "Relay Conversations Export")
+                        putExtra(Intent.EXTRA_TEXT, exportText)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        clipData = ClipData.newRawUri("relay-chats.md", uri)
+                    }
+                    app.startActivity(Intent.createChooser(send, "Export All Chats").apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    })
+                    showToast("Export ready: relay-chats.md")
+                } catch (e: Exception) {
+                    FileOps.shareText(app, exportText, "relay-chats.md")
+                    showToast("Export ready: relay-chats.md")
+                }
             }
         }
     }
@@ -554,24 +664,21 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun deleteAllChats() {
+    fun deleteAllChats(onDone: (() -> Unit)? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             app.store.deleteAll()
-            FileOps.deleteAllChatFiles(app)
+            ChatFiles.deleteAll(app)
             refreshTelemetryAndStorage()
             withContext(Dispatchers.Main) {
-                showToast("All local chat archives purged")
+                onDone?.invoke()
+                showToast("All conversations and attachments deleted")
             }
         }
     }
 
     // ------------------------------------------------------------------ Helpers
 
-    private fun formatMaskedKey(key: String): String {
-        if (key.isBlank()) return "Not configured"
-        if (key.length <= 12) return SecureStore.mask(key)
-        return key.substring(0, 9) + "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" + key.substring(key.length - 4)
-    }
+    private fun formatMaskedKey(key: String): String = SecureStore.mask(key)
 
     private fun formatUpdatedText(updatedAt: Long, count: Int): String {
         if (updatedAt <= 0L) {

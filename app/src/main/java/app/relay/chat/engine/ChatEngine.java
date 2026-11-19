@@ -41,6 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -78,6 +79,7 @@ public final class ChatEngine {
     private final PdfExporter pdf = new PdfExporter();
     private final Map<Long, Job> jobs = new ConcurrentHashMap<>();
     private volatile Listener listener;
+    private final List<Listener> listeners = new CopyOnWriteArrayList<>();
 
     public ChatEngine(Context c, ChatStore store, Prefs prefs, SecureStore secure, ModelStore models) {
         this.app = c.getApplicationContext();
@@ -89,6 +91,14 @@ public final class ChatEngine {
 
     public void setListener(Listener l) {
         listener = l;
+    }
+
+    public void addListener(Listener l) {
+        if (l != null && !listeners.contains(l)) listeners.add(l);
+    }
+
+    public void removeListener(Listener l) {
+        listeners.remove(l);
     }
 
     public boolean isRunning(long chatId) {
@@ -106,6 +116,9 @@ public final class ChatEngine {
     private void running(long chatId, boolean on) {
         Listener l = listener;
         if (l != null) l.onRunning(chatId, on);
+        for (Listener item : listeners) {
+            item.onRunning(chatId, on);
+        }
     }
 
     // ------------------------------------------------------------------ entry points
@@ -601,6 +614,9 @@ public final class ChatEngine {
             Listener l = listener;
             int n = prefs.countRequest();
             if (l != null) l.onQuota(n);
+            for (Listener item : listeners) {
+                item.onQuota(n);
+            }
 
             ChatStreamReader.Handler handler = new ChatStreamReader.Handler() {
                 @Override

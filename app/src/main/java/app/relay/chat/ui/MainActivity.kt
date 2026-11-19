@@ -83,11 +83,14 @@ fun RelayAppRoot(
     val context = LocalContext.current
     val app = remember { RelayApp.get(context) }
     var themeModePref by remember { mutableStateOf(app.prefs.themeMode()) }
+    var accentPref by remember { mutableStateOf(app.prefs.accent()) }
 
     DisposableEffect(app.prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "theme") {
                 themeModePref = app.prefs.themeMode()
+            } else if (key == "accent") {
+                accentPref = app.prefs.accent()
             }
         }
         app.prefs.raw().registerOnSharedPreferenceChangeListener(listener)
@@ -102,7 +105,7 @@ fun RelayAppRoot(
         else -> isSystemInDarkTheme()
     }
 
-    RelayTheme(darkTheme = isDarkTheme) {
+    RelayTheme(darkTheme = isDarkTheme, accentId = accentPref) {
         var isOnboarded by remember { mutableStateOf(!app.secure.key.isNullOrBlank()) }
         var currentScreen by remember { mutableStateOf(AppNavScreen.CHAT) }
         var previewDialogData by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -116,7 +119,8 @@ fun RelayAppRoot(
 
         if (currentScreen == AppNavScreen.SETTINGS) {
             SettingsScreen(
-                onNavigateBack = { currentScreen = AppNavScreen.CHAT }
+                onNavigateBack = { currentScreen = AppNavScreen.CHAT },
+                chatViewModel = viewModel
             )
             return@RelayTheme
         }
