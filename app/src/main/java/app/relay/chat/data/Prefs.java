@@ -122,6 +122,23 @@ public final class Prefs {
         sp.edit().putBoolean("auto_skills", v).apply();
     }
 
+    // ---- profile
+    public String userName() {
+        return sp.getString("user_name", "Relay User");
+    }
+
+    public void setUserName(String name) {
+        sp.edit().putString("user_name", name == null || name.trim().isEmpty() ? "Relay User" : name.trim()).apply();
+    }
+
+    public String userEmail() {
+        return sp.getString("user_email", "");
+    }
+
+    public void setUserEmail(String email) {
+        sp.edit().putString("user_email", email == null ? "" : email.trim()).apply();
+    }
+
     // ---- appearance
     public String themeMode() {
         return sp.getString("theme", THEME_SYSTEM);

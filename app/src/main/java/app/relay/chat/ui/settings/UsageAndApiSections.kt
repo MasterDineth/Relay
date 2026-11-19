@@ -69,8 +69,14 @@ fun UsageStatsSection(
     onSelectTimeframe: (UsageTimeframe) -> Unit,
     onExportUsageCsv: () -> Unit,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
+    val showSummary = searchQuery.isEmpty() || SettingControlCard.USAGE_SUMMARY.matches(searchQuery)
+    val showTokens = searchQuery.isEmpty() || SettingControlCard.USAGE_TOKEN_BREAKDOWN.matches(searchQuery)
+    val showTopModels = searchQuery.isEmpty() || SettingControlCard.USAGE_TOP_MODELS.matches(searchQuery)
+    val forceAll = !showSummary && !showTokens && !showTopModels
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -82,49 +88,10 @@ fun UsageStatsSection(
         )
 
         // 3 Summary Metric Cards (24.dp radius)
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val isWide = maxWidth >= 420.dp
-            if (isWide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SummaryMetricCard(
-                        label = "Requests",
-                        value = formatCount(usage.totalRequests.toLong()),
-                        caption = "${usage.freeToday} free today \u00B7 ${usage.historicalRequests} historical",
-                        icon = Icons.AutoMirrored.Rounded.Send,
-                        iconBg = palette.primaryFixed,
-                        iconTint = palette.onPrimaryFixed,
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                    SummaryMetricCard(
-                        label = "Tokens",
-                        value = formatCompactNumber(usage.totalTokens),
-                        caption = "In ${formatCompactNumber(usage.inputTokens)} \u00B7 Out ${formatCompactNumber(usage.outputTokens)} \u00B7 Reason ${formatCompactNumber(usage.reasoningTokens)}",
-                        icon = Icons.Rounded.DataUsage,
-                        iconBg = palette.surfaceContainer,
-                        iconTint = palette.primaryText,
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                    SummaryMetricCard(
-                        label = "Est. Cost",
-                        value = formatCurrency(usage.estimatedCost),
-                        caption = "Saved ${formatCurrency(usage.freeTierSavings)} via free tier",
-                        icon = Icons.Rounded.Payments,
-                        iconBg = palette.primaryFixed,
-                        iconTint = palette.onPrimaryFixed,
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+        if (showSummary || forceAll) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val isWide = maxWidth >= 420.dp
+                if (isWide) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -140,6 +107,16 @@ fun UsageStatsSection(
                             modifier = Modifier.weight(1f)
                         )
                         SummaryMetricCard(
+                            label = "Tokens",
+                            value = formatCompactNumber(usage.totalTokens),
+                            caption = "In ${formatCompactNumber(usage.inputTokens)} \u00B7 Out ${formatCompactNumber(usage.outputTokens)} \u00B7 Reason ${formatCompactNumber(usage.reasoningTokens)}",
+                            icon = Icons.Rounded.DataUsage,
+                            iconBg = palette.surfaceContainer,
+                            iconTint = palette.primaryText,
+                            palette = palette,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SummaryMetricCard(
                             label = "Est. Cost",
                             value = formatCurrency(usage.estimatedCost),
                             caption = "Saved ${formatCurrency(usage.freeTierSavings)} via free tier",
@@ -150,31 +127,66 @@ fun UsageStatsSection(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    SummaryMetricCard(
-                        label = "Tokens",
-                        value = formatCompactNumber(usage.totalTokens),
-                        caption = "In ${formatCompactNumber(usage.inputTokens)} \u00B7 Out ${formatCompactNumber(usage.outputTokens)} \u00B7 Reason ${formatCompactNumber(usage.reasoningTokens)}",
-                        icon = Icons.Rounded.DataUsage,
-                        iconBg = palette.surfaceContainer,
-                        iconTint = palette.primaryText,
-                        palette = palette,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            SummaryMetricCard(
+                                label = "Requests",
+                                value = formatCount(usage.totalRequests.toLong()),
+                                caption = "${usage.freeToday} free today \u00B7 ${usage.historicalRequests} historical",
+                                icon = Icons.AutoMirrored.Rounded.Send,
+                                iconBg = palette.primaryFixed,
+                                iconTint = palette.onPrimaryFixed,
+                                palette = palette,
+                                modifier = Modifier.weight(1f)
+                            )
+                            SummaryMetricCard(
+                                label = "Est. Cost",
+                                value = formatCurrency(usage.estimatedCost),
+                                caption = "Saved ${formatCurrency(usage.freeTierSavings)} via free tier",
+                                icon = Icons.Rounded.Payments,
+                                iconBg = palette.primaryFixed,
+                                iconTint = palette.onPrimaryFixed,
+                                palette = palette,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        SummaryMetricCard(
+                            label = "Tokens",
+                            value = formatCompactNumber(usage.totalTokens),
+                            caption = "In ${formatCompactNumber(usage.inputTokens)} \u00B7 Out ${formatCompactNumber(usage.outputTokens)} \u00B7 Reason ${formatCompactNumber(usage.reasoningTokens)}",
+                            icon = Icons.Rounded.DataUsage,
+                            iconBg = palette.surfaceContainer,
+                            iconTint = palette.primaryText,
+                            palette = palette,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
 
         // Token Breakdown 28.dp Card
-        TokenBreakdownCard(usage = usage, palette = palette)
+        if (showTokens || forceAll) {
+            TokenBreakdownCard(usage = usage, palette = palette)
+        }
 
         // Top Models by Usage 28.dp Card
-        TopModelsUsageCard(
-            models = usage.topModels,
-            timeframe = timeframe,
-            onSelectTimeframe = onSelectTimeframe,
-            onExportUsageCsv = onExportUsageCsv,
-            palette = palette
-        )
+        if (showTopModels || forceAll) {
+            TopModelsUsageCard(
+                models = usage.topModels,
+                timeframe = timeframe,
+                onSelectTimeframe = onSelectTimeframe,
+                onExportUsageCsv = onExportUsageCsv,
+                palette = palette
+            )
+        }
     }
 }
 
@@ -750,10 +762,18 @@ fun ApiKeysSection(
     onCopyOpenRouterKey: () -> Unit,
     onEditOpenRouterKey: () -> Unit,
     onEditDirectProvider: (DirectProvider) -> Unit,
+    onRemoveDirectProvider: (DirectProvider) -> Unit = {},
     onOpenOpenRouterDashboard: () -> Unit,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
+    val showOpenRouter = searchQuery.isEmpty() || SettingControlCard.API_OPENROUTER_KEY.matches(searchQuery)
+    val showDirect = searchQuery.isEmpty() || SettingControlCard.API_DIRECT_PROVIDERS.matches(searchQuery)
+    val showQuota = searchQuery.isEmpty() || SettingControlCard.API_DAILY_QUOTA.matches(searchQuery)
+    val showDashboard = searchQuery.isEmpty() || SettingControlCard.API_DASHBOARD_LINK.matches(searchQuery)
+    val forceAll = !showOpenRouter && !showDirect && !showQuota && !showDashboard
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -765,316 +785,326 @@ fun ApiKeysSection(
         )
 
         // OpenRouter API Key Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 12.dp
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        if (showOpenRouter || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 12.dp
             ) {
-                Text(
-                    text = "OpenRouter API Key",
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = palette.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = palette.primaryFixed
-                ) {
-                    Text(
-                        text = "PRIMARY",
-                        fontFamily = JetBrainsMono,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        color = palette.onPrimaryFixed,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-            }
-
-            // Inset rounded-full monospace masked key box
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(CircleShape)
-                    .background(palette.surfaceContainer)
-                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = openRouterKeyMasked,
-                    fontFamily = JetBrainsMono,
-                    fontSize = 13.sp,
-                    letterSpacing = 0.4.sp,
-                    color = palette.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onCopyOpenRouterKey),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = "Copy API key",
-                            tint = palette.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Surface(
-                        onClick = onEditOpenRouterKey,
-                        shape = CircleShape,
-                        color = palette.surfaceContainerHigh
-                    ) {
-                        Text(
-                            text = "Change",
-                            fontFamily = PlusJakartaSans,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = palette.primaryText,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-
-            Text(
-                text = "Your key never passes through proxy servers; direct device-to-OpenRouter protocol.",
-                fontFamily = Inter,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                color = palette.onSurfaceVariant
-            )
-        }
-
-        // Direct Provider Credentials Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 12.dp
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Direct Provider Credentials",
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = palette.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Text(
-                    text = "Optional",
-                    fontFamily = Inter,
-                    fontSize = 12.sp,
-                    color = palette.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
-
-            DirectProviderRow(
-                provider = DirectProvider.ANTHROPIC,
-                maskedKey = anthropicKeyMasked,
-                onClick = { onEditDirectProvider(DirectProvider.ANTHROPIC) },
-                palette = palette
-            )
-
-            DirectProviderRow(
-                provider = DirectProvider.OPENAI,
-                maskedKey = openAiKeyMasked,
-                onClick = { onEditDirectProvider(DirectProvider.OPENAI) },
-                palette = palette
-            )
-        }
-
-        // Daily Quota Card
-        val safeLimit = max(1, dailyFreeLimit)
-        val fraction = (requestsToday.toFloat() / safeLimit.toFloat()).coerceIn(0f, 1f)
-        val remainingPct = ((1f - fraction) * 100f).roundToInt().coerceIn(0, 100)
-
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 14.dp
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "$requestsToday requests today",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = palette.onSurface
-                    )
-                    Text(
-                        text = "Free models have a daily limit that resets at 00:00 UTC",
-                        fontFamily = Inter,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = palette.onSurfaceVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(palette.primaryFixed),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoGraph,
-                        contentDescription = null,
-                        tint = palette.onPrimaryFixed,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(12.dp)
-                        .clip(CircleShape)
-                        .background(palette.surfaceContainer)
-                        .padding(2.dp)
-                ) {
-                    if (fraction > 0f) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(fraction.coerceAtLeast(0.05f))
-                                .fillMaxHeight()
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(PrimaryEspresso, SecondaryCocoa, AmberDeep)
-                                    )
-                                )
-                        )
-                    }
-                }
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "OpenRouter API Key",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = palette.primaryFixed
+                    ) {
+                        Text(
+                            text = "PRIMARY",
+                            fontFamily = JetBrainsMono,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = palette.onPrimaryFixed,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                // Inset rounded-full monospace masked key box
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape)
+                        .background(palette.surfaceContainer)
+                        .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "$requestsToday of $safeLimit daily free queries",
+                        text = openRouterKeyMasked,
                         fontFamily = JetBrainsMono,
-                        fontSize = 11.sp,
-                        color = palette.onSurfaceVariant
+                        fontSize = 13.sp,
+                        letterSpacing = 0.4.sp,
+                        color = palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = onCopyOpenRouterKey),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = "Copy API key",
+                                tint = palette.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Surface(
+                            onClick = onEditOpenRouterKey,
+                            shape = CircleShape,
+                            color = palette.surfaceContainerHigh
+                        ) {
+                            Text(
+                                text = "Change",
+                                fontFamily = PlusJakartaSans,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = palette.primaryText,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = "Your key never passes through proxy servers; direct device-to-OpenRouter protocol.",
+                    fontFamily = Inter,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = palette.onSurfaceVariant
+                )
+            }
+        }
+
+        // Direct Provider Credentials Card
+        if (showDirect || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 12.dp
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Direct Provider Credentials",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Text(
-                        text = "$remainingPct% remaining",
-                        fontFamily = JetBrainsMono,
-                        fontSize = 11.sp,
-                        color = palette.onSurfaceVariant
+                        text = "Optional",
+                        fontFamily = Inter,
+                        fontSize = 12.sp,
+                        color = palette.onSurfaceVariant,
+                        maxLines = 1
                     )
+                }
+
+                DirectProviderRow(
+                    provider = DirectProvider.ANTHROPIC,
+                    maskedKey = anthropicKeyMasked,
+                    onClick = { onEditDirectProvider(DirectProvider.ANTHROPIC) },
+                    onRemove = { onRemoveDirectProvider(DirectProvider.ANTHROPIC) },
+                    palette = palette
+                )
+
+                DirectProviderRow(
+                    provider = DirectProvider.OPENAI,
+                    maskedKey = openAiKeyMasked,
+                    onClick = { onEditDirectProvider(DirectProvider.OPENAI) },
+                    onRemove = { onRemoveDirectProvider(DirectProvider.OPENAI) },
+                    palette = palette
+                )
+            }
+        }
+
+        // Daily Quota Card
+        if (showQuota || forceAll) {
+            val safeLimit = max(1, dailyFreeLimit)
+            val fraction = (requestsToday.toFloat() / safeLimit.toFloat()).coerceIn(0f, 1f)
+            val remainingPct = ((1f - fraction) * 100f).roundToInt().coerceIn(0, 100)
+
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 14.dp
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "$requestsToday requests today",
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = palette.onSurface
+                        )
+                        Text(
+                            text = "Free models have a daily limit that resets at 00:00 UTC",
+                            fontFamily = Inter,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = palette.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(palette.primaryFixed),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoGraph,
+                            contentDescription = null,
+                            tint = palette.onPrimaryFixed,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(12.dp)
+                            .clip(CircleShape)
+                            .background(palette.surfaceContainer)
+                            .padding(2.dp)
+                    ) {
+                        if (fraction > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction.coerceAtLeast(0.05f))
+                                    .fillMaxHeight()
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(PrimaryEspresso, SecondaryCocoa, AmberDeep)
+                                        )
+                                    )
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "$requestsToday of $safeLimit daily free queries",
+                            fontFamily = JetBrainsMono,
+                            fontSize = 11.sp,
+                            color = palette.onSurfaceVariant
+                        )
+                        Text(
+                            text = "$remainingPct% remaining",
+                            fontFamily = JetBrainsMono,
+                            fontSize = 11.sp,
+                            color = palette.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
 
         // Open OpenRouter Dashboard 24.dp Link Card
-        val linkShape = RoundedCornerShape(24.dp)
-        Surface(
-            onClick = onOpenOpenRouterDashboard,
-            shape = linkShape,
-            color = palette.surfaceLow,
-            modifier = Modifier
-                .fillMaxWidth()
-                .warmShadow(
-                    elevation = 1.dp,
-                    shape = linkShape,
-                    ambientColor = palette.shadowAmbient,
-                    spotColor = palette.shadowSpot
-                )
-        ) {
-            Row(
+        if (showDashboard || forceAll) {
+            val linkShape = RoundedCornerShape(24.dp)
+            Surface(
+                onClick = onOpenOpenRouterDashboard,
+                shape = linkShape,
+                color = palette.surfaceLow,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    .warmShadow(
+                        elevation = 1.dp,
+                        shape = linkShape,
+                        ambientColor = palette.shadowAmbient,
+                        spotColor = palette.shadowSpot
+                    )
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(palette.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(palette.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            tint = palette.primaryText,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Open OpenRouter Dashboard",
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.onSurface
+                        )
+                        Text(
+                            text = "Manage credits, track telemetry and tokens",
+                            fontFamily = Inter,
+                            fontSize = 12.sp,
+                            color = palette.onSurfaceVariant
+                        )
+                    }
+
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
-                        tint = palette.primaryText,
-                        modifier = Modifier.size(19.dp)
+                        tint = palette.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Open OpenRouter Dashboard",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = palette.onSurface
-                    )
-                    Text(
-                        text = "Manage credits, track telemetry and tokens",
-                        fontFamily = Inter,
-                        fontSize = 12.sp,
-                        color = palette.onSurfaceVariant
-                    )
-                }
-
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    tint = palette.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
     }
@@ -1085,6 +1115,7 @@ private fun DirectProviderRow(
     provider: DirectProvider,
     maskedKey: String?,
     onClick: () -> Unit,
+    onRemove: () -> Unit,
     palette: SettingsPalette
 ) {
     val isConfigured = !maskedKey.isNullOrBlank()
@@ -1134,19 +1165,55 @@ private fun DirectProviderRow(
                 )
             }
 
-            Surface(
-                onClick = onClick,
-                shape = CircleShape,
-                color = palette.surfaceContainer
-            ) {
-                Text(
-                    text = if (isConfigured) "Configure" else "Add",
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    color = palette.primaryText,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                )
+            if (isConfigured) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        onClick = onRemove,
+                        shape = CircleShape,
+                        color = palette.surfaceContainer
+                    ) {
+                        Text(
+                            text = "Remove",
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            color = palette.error,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                    Surface(
+                        onClick = onClick,
+                        shape = CircleShape,
+                        color = palette.surfaceContainerHigh
+                    ) {
+                        Text(
+                            text = "Change",
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = palette.primaryText,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    onClick = onClick,
+                    shape = CircleShape,
+                    color = palette.surfaceContainer
+                ) {
+                    Text(
+                        text = "Add",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = palette.primaryText,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
     }

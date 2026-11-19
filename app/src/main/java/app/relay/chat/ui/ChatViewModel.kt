@@ -125,7 +125,8 @@ data class ChatUiState(
     val isEmptyHome: Boolean = chatId == 0L && messages.isEmpty(),
     val usageToday: Int = 0,
     val hasApiKey: Boolean = false,
-    val userName: String = "Relay Workspace",
+    val userName: String = "Relay User",
+    val userEmail: String = "",
     val searchQuery: String = "",
     val activeModelLabel: String = "Auto · Balanced"
 ) {
@@ -250,10 +251,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
     private var draftModel: String = ""
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == null || key == "bias" || key == "self_escalation" || key == "allow_paid" || key == "auto_route" || key == "manual_model" || key == "blocked" || key == "favorites") {
+        if (key == null || key == "bias" || key == "self_escalation" || key == "allow_paid" || key == "auto_route" || key == "manual_model" || key == "blocked" || key == "favorites" || key == "user_name" || key == "user_email") {
             updateChatUiState()
             updateModelSheetUiState()
         }
+    }
+
+    private val _isAppLocked = MutableStateFlow(false)
+    val isAppLocked: StateFlow<Boolean> = _isAppLocked.asStateFlow()
+
+    fun setAppLocked(locked: Boolean) {
+        _isAppLocked.value = locked
     }
 
     init {
@@ -875,7 +883,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
                 isEmptyHome = chatId == 0L && uiMsgs.isEmpty(),
                 usageToday = usageToday,
                 hasApiKey = app.secure.hasKey(),
-                userName = app.prefs.raw().getString("user_name", "Alex Rivera") ?: "Alex Rivera",
+                userName = app.prefs.userName(),
+                userEmail = app.prefs.userEmail(),
                 activeModelLabel = activeModelLabel
             )
         }

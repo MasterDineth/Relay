@@ -28,6 +28,7 @@ import app.relay.chat.data.Msg;
 import app.relay.chat.data.Prefs;
 import app.relay.chat.data.SecureStore;
 import app.relay.chat.data.ChatStore;
+import app.relay.chat.data.UsageLog;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -747,6 +748,7 @@ public final class ChatEngine {
 
         void finishOk() {
             materializeFiles();
+            recordUsageTelemetry();
             out.status = Msg.DONE;
             publish(true);
             if (chat.title.isEmpty()) {
@@ -756,6 +758,48 @@ public final class ChatEngine {
                     break;
                 }
                 store.renameChat(chatId, TitleMaker.title(user.content, fallback));
+            }
+        }
+
+        void recordUsageTelemetry() {
+            try {
+                long ts = out.created > 0 ? out.created : System.currentTimeMillis();
+                String mId = actual.isEmpty() ? (decision != null ? decision.primary : "") : actual;
+                if (mId.isEmpty()) mId = out.modelId != null ? out.modelId : "";
+                ModelInfo mi = models != null ? models.find(mId) : null;
+                String mName = mi != null ? mi.shortName() : (out.modelLabel != null && !out.modelLabel.isEmpty() ? out.modelLabel : prettify(mId));
+
+                int inTok = out.promptTokens;
+                if (inTok <= 0) {
+                    inTok = Tokens.estimate(user != null ? user.content : "");
+                }
+                int outTok = out.completionTokens;
+                if (outTok <= 0) {
+                    outTok = Tokens.estimate(content.toString());
+                }
+                int reasonTok = 0;
+                if (reasoning.length() > 0) {
+                    reasonTok = Tokens.estimate(reasoning.toString());
+                }
+
+                boolean free = (mi != null && mi.free) || mId.endsWith(":free") || (out.cost <= 0.000001 && (mi == null || mi.promptPrice <= 0));
+                double cost = out.cost;
+                if (cost <= 0.0 && !free && mi != null && (!Double.isNaN(mi.promptPrice) || !Double.isNaN(mi.completionPrice))) {
+                    double pp = Double.isNaN(mi.promptPrice) ? 0.0 : mi.promptPrice;
+                    double cp = Double.isNaN(mi.completionPrice) ? 0.0 : mi.completionPrice;
+                    cost = (inTok * pp) + (outTok * cp);
+                }
+                if (free) {
+                    cost = 0.0;
+                }
+
+                out.promptTokens = inTok;
+                out.completionTokens = outTok;
+                out.cost = cost;
+
+                UsageLog log = new UsageLog(ts, mId, mName, free, inTok, outTok, reasonTok, cost);
+                store.recordUsage(log);
+            } catch (Exception ignore) {
             }
         }
 

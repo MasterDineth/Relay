@@ -224,7 +224,7 @@ fun NavigationDrawerContent(
                             .padding(horizontal = 12.dp)
                     ) {
                         Text(
-                            text = chatState.userName.ifBlank { "Alex Rivera" },
+                            text = chatState.userName.ifBlank { "Relay User" },
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
@@ -239,8 +239,13 @@ fun NavigationDrawerContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            val subtitleText = when {
+                                chatState.userEmail.isNotBlank() -> chatState.userEmail
+                                chatState.hasApiKey -> "Pro connection"
+                                else -> "Free connection"
+                            }
                             Text(
-                                text = if (chatState.hasApiKey) "alex@relay.chat" else "Free connection",
+                                text = subtitleText,
                                 fontFamily = Inter,
                                 fontSize = 11.sp,
                                 color = Espresso500,

@@ -84,7 +84,156 @@ enum class SettingsCategory(
         if (q.isEmpty()) return true
         return title.lowercase().contains(q) ||
             subtitle.lowercase().contains(q) ||
-            keywords.any { it.contains(q) }
+            keywords.any { it.contains(q) } ||
+            SettingControlCard.entries.filter { it.category == this }.any { it.matches(q) }
+    }
+}
+
+enum class SettingControlCard(
+    val category: SettingsCategory,
+    val title: String,
+    val keywords: List<String>
+) {
+    USAGE_SUMMARY(
+        SettingsCategory.USAGE_STATS,
+        "Usage Summary",
+        listOf("requests", "tokens", "cost", "spend", "usage", "stats", "today", "free", "historical")
+    ),
+    USAGE_TOKEN_BREAKDOWN(
+        SettingsCategory.USAGE_STATS,
+        "Token Breakdown",
+        listOf("tokens", "input", "output", "reasoning", "thoughts", "breakdown", "distribution")
+    ),
+    USAGE_TOP_MODELS(
+        SettingsCategory.USAGE_STATS,
+        "Top Models & CSV Export",
+        listOf("top models", "models", "usage", "csv", "export", "30 days", "all time", "logs", "spend", "cost")
+    ),
+    API_OPENROUTER_KEY(
+        SettingsCategory.API_KEYS,
+        "OpenRouter API Key",
+        listOf("api", "key", "openrouter", "credentials", "token", "primary", "copy", "change")
+    ),
+    API_DIRECT_PROVIDERS(
+        SettingsCategory.API_KEYS,
+        "Direct Provider Credentials",
+        listOf("api", "key", "anthropic", "openai", "direct", "claude", "gpt", "provider", "credentials", "remove", "change")
+    ),
+    API_DAILY_QUOTA(
+        SettingsCategory.API_KEYS,
+        "Daily Quota",
+        listOf("quota", "free", "limit", "queries", "requests", "rate limit")
+    ),
+    API_DASHBOARD_LINK(
+        SettingsCategory.API_KEYS,
+        "OpenRouter Dashboard",
+        listOf("dashboard", "openrouter", "credits", "account", "web")
+    ),
+    ROUTING_BIAS(
+        SettingsCategory.ROUTING_MODELS,
+        "Routing Bias",
+        listOf("routing", "bias", "speed", "balanced", "quality", "models")
+    ),
+    ROUTING_STEP_UP(
+        SettingsCategory.ROUTING_MODELS,
+        "Step-Up Routing",
+        listOf("step up", "escalation", "smart", "reasoning", "models")
+    ),
+    ROUTING_ALLOW_PAID(
+        SettingsCategory.ROUTING_MODELS,
+        "Allow Paid Models",
+        listOf("paid", "free", "pricing", "cost", "models")
+    ),
+    ROUTING_CATALOG(
+        SettingsCategory.ROUTING_MODELS,
+        "Model Catalog & Unhide",
+        listOf("catalog", "refresh", "models", "hidden", "unhide", "sync")
+    ),
+    CHAT_INSTRUCTIONS(
+        SettingsCategory.CHAT_REASONING,
+        "Custom Instructions",
+        listOf("instructions", "custom", "system prompt", "persona", "rules", "chat")
+    ),
+    CHAT_REASONING_TRACE(
+        SettingsCategory.CHAT_REASONING,
+        "Show Reasoning Trace",
+        listOf("reasoning", "trace", "thought", "thinking", "deep", "chain of thought")
+    ),
+    CHAT_FILE_REQUESTS(
+        SettingsCategory.CHAT_REASONING,
+        "Detect File Requests",
+        listOf("file", "detection", "word", "pdf", "slides", "sheets", "documents", "docx", "pptx", "xlsx")
+    ),
+    THEME_MODE(
+        SettingsCategory.APPEARANCE_THEME,
+        "Theme Mode",
+        listOf("theme", "mode", "light", "dark", "system", "appearance", "espresso")
+    ),
+    THEME_ACCENT(
+        SettingsCategory.APPEARANCE_THEME,
+        "Accent Palette",
+        listOf("accent", "palette", "color", "espresso", "terracotta", "caramel", "cocoa", "olive", "ink")
+    ),
+    SECURITY_HARDWARE_KEYSTORE(
+        SettingsCategory.SECURITY,
+        "Hardware Keystore Enclave",
+        listOf("keystore", "strongbox", "hardware", "enclave", "encryption", "security", "chip")
+    ),
+    SECURITY_APP_LOCK(
+        SettingsCategory.SECURITY,
+        "Enable App Lock & Timeout",
+        listOf("lock", "app lock", "timeout", "immediate", "1m", "5m", "15m", "security")
+    ),
+    SECURITY_BIOMETRICS(
+        SettingsCategory.SECURITY,
+        "Biometric Unlock",
+        listOf("biometric", "fingerprint", "face", "prompt", "sensor", "security")
+    ),
+    SECURITY_MASTER_PIN(
+        SettingsCategory.SECURITY,
+        "6-Digit Master PIN",
+        listOf("pin", "master pin", "digits", "passcode", "fallback", "security")
+    ),
+    SECURITY_PROTECT_API_KEYS(
+        SettingsCategory.SECURITY,
+        "Protect API Keys with Biometrics",
+        listOf("protect", "api keys", "biometric", "reveal", "copy", "security")
+    ),
+    HAPTICS_TOGGLE_STRENGTH(
+        SettingsCategory.HAPTICS_FEEDBACK,
+        "Haptic Feedback & Strength",
+        listOf("haptic", "feedback", "vibration", "strength", "light", "normal", "firm", "tactile")
+    ),
+    HAPTICS_TYPING(
+        SettingsCategory.HAPTICS_FEEDBACK,
+        "Typing Haptics",
+        listOf("typing", "haptics", "tick", "streaming", "vibration")
+    ),
+    DATA_EXPORT_CHATS(
+        SettingsCategory.DATA_PRIVACY,
+        "Export All Chats",
+        listOf("export", "markdown", "chats", "conversations", "backup", "data")
+    ),
+    DATA_DATABASE_STORAGE(
+        SettingsCategory.DATA_PRIVACY,
+        "Database Storage & Prune Cache",
+        listOf("storage", "database", "sqlite", "cache", "prune", "clear", "vacuum", "free space")
+    ),
+    DATA_DELETE_ALL(
+        SettingsCategory.DATA_PRIVACY,
+        "Delete All Chats",
+        listOf("delete", "purge", "clear all", "remove", "destructive", "reset")
+    ),
+    ABOUT_RELAY_INFO(
+        SettingsCategory.ABOUT_RELAY,
+        "Relay Information & License",
+        listOf("about", "version", "mit", "license", "open source", "zero intermediary", "specs")
+    );
+
+    fun matches(query: String): Boolean {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return true
+        return title.lowercase().contains(q) || keywords.any { it.contains(q) }
     }
 }
 
@@ -153,9 +302,10 @@ data class UsageMetrics(
 
 @Immutable
 data class SettingsUiState(
-    val userName: String = "Relay Workspace",
-    val userInitials: String = "RW",
+    val userName: String = "Relay User",
+    val userInitials: String = "RU",
     val userSubtitle: String = "openrouter.ai \u2022 Direct client",
+    val userEmail: String = "",
     val requestsToday: Int = 0,
     val dailyFreeLimit: Int = 20,
     val usageTimeframe: UsageTimeframe = UsageTimeframe.LAST_30_DAYS,
@@ -165,7 +315,9 @@ data class SettingsUiState(
     val openRouterKeyMasked: String = "Not configured",
     val isKeyConnected: Boolean = false,
     val keyBadgeText: String = "PRO",
+    val anthropicKeyRaw: String = "",
     val anthropicKeyMasked: String? = null,
+    val openAiKeyRaw: String = "",
     val openAiKeyMasked: String? = null,
     val routingBias: RoutePrefs.Bias = RoutePrefs.Bias.BALANCED,
     val stepUpWhenNeeded: Boolean = true,
@@ -184,11 +336,17 @@ data class SettingsUiState(
     val biometricUnlockEnabled: Boolean = true,
     val hasMasterPin: Boolean = false,
     val protectApiKeysWithBiometrics: Boolean = true,
+    val hardwareKeystoreActive: Boolean = true,
+    val hardwareKeystoreDescription: String = "Keys & tokens encrypted via Android Keystore StrongBox",
     val hapticFeedbackEnabled: Boolean = true,
     val hapticStrength: Int = 1,
     val typingHapticsEnabled: Boolean = false,
     val conversationCount: Int = 0,
-    val storageSizeLabel: String = "0 KB SQLite",
+    val storageSizeLabel: String = "0 KB local storage",
+    val databaseSizeBytes: Long = 0L,
+    val cacheSizeBytes: Long = 0L,
+    val filesSizeBytes: Long = 0L,
+    val totalStorageBytes: Long = 0L,
     val versionName: String = BuildConfig.VERSION_NAME
 ) {
     val activeUsage: UsageMetrics

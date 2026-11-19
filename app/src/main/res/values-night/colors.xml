@@ -20,4 +20,5 @@
     <color name="accent_violet">#A78BFA</color>
     <color name="accent_amber">#FBBF24</color>
     <color name="accent_rose">#FB7185</color>
+    <color name="launcher_bg">#0E1116</color>
 </resources>

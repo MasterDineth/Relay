@@ -3,8 +3,12 @@ package app.relay.chat.ui.settings
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.text.format.DateUtils
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,10 +16,12 @@ import app.relay.chat.RelayApp
 import app.relay.chat.core.model.RoutePrefs
 import app.relay.chat.core.net.ApiError
 import app.relay.chat.core.net.OpenRouterApi
+import app.relay.chat.core.route.Tokens
 import app.relay.chat.data.ChatStore
 import app.relay.chat.data.Msg
 import app.relay.chat.data.Prefs
 import app.relay.chat.data.SecureStore
+import app.relay.chat.data.UsageLog
 import app.relay.chat.engine.ChatEngine
 import app.relay.chat.engine.ChatFiles
 import app.relay.chat.engine.FileOps
@@ -106,22 +112,34 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private fun buildInitialState(): SettingsUiState {
         val prefs = app.prefs
-        val raw = prefs.raw()
         val orKey = app.secure.key ?: ""
         val maskedKey = formatMaskedKey(orKey)
-        val anthropicKey = raw.getString(DirectProvider.ANTHROPIC.keyPref, "") ?: ""
-        val openAiKey = raw.getString(DirectProvider.OPENAI.keyPref, "") ?: ""
+        val anthropicKey = app.secure.anthropicKey ?: ""
+        val openAiKey = app.secure.openAiKey ?: ""
+        val userName = prefs.userName()
+        val userEmail = prefs.userEmail()
+        val userInitials = initialsOf(userName)
+        val userSubtitle = if (userEmail.isNotBlank()) {
+            userEmail
+        } else if (orKey.isNotEmpty()) {
+            maskedKey
+        } else {
+            "Free tier \u2022 No API key"
+        }
 
         return SettingsUiState(
-            userName = "Relay Workspace",
-            userInitials = "RW",
-            userSubtitle = if (orKey.isNotEmpty()) maskedKey else "openrouter.ai \u2022 Direct client",
+            userName = userName,
+            userInitials = userInitials,
+            userSubtitle = userSubtitle,
+            userEmail = userEmail,
             requestsToday = prefs.requestsToday(),
             openRouterKeyRaw = orKey,
             openRouterKeyMasked = maskedKey,
             isKeyConnected = orKey.isNotEmpty(),
             keyBadgeText = if (orKey.isNotEmpty()) "PRO" else "FREE",
+            anthropicKeyRaw = anthropicKey,
             anthropicKeyMasked = anthropicKey.takeIf { it.isNotEmpty() }?.let(::formatMaskedKey),
+            openAiKeyRaw = openAiKey,
             openAiKeyMasked = openAiKey.takeIf { it.isNotEmpty() }?.let(::formatMaskedKey),
             routingBias = prefs.bias(),
             stepUpWhenNeeded = prefs.selfEscalation(),
@@ -135,15 +153,52 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             detectFileRequests = prefs.autoSkills(),
             themeMode = prefs.themeMode(),
             accentOption = AccentOption.fromId(prefs.accent()),
-            appLockEnabled = raw.getBoolean(PREF_APP_LOCK, false),
-            lockTimeout = LockTimeout.fromPref(raw.getString(PREF_LOCK_TIMEOUT, LockTimeout.IMMEDIATELY.prefKey)),
-            biometricUnlockEnabled = raw.getBoolean(PREF_BIOMETRIC_UNLOCK, true),
-            hasMasterPin = !raw.getString(PREF_PIN_HASH, "").isNullOrEmpty(),
-            protectApiKeysWithBiometrics = raw.getBoolean(PREF_PROTECT_API_KEYS, true),
+            appLockEnabled = app.secure.isAppLockEnabled,
+            lockTimeout = LockTimeout.fromPref(app.secure.lockTimeout),
+            biometricUnlockEnabled = app.secure.isBiometricUnlockEnabled,
+            hasMasterPin = app.secure.hasMasterPin(),
+            protectApiKeysWithBiometrics = app.secure.isProtectApiKeysWithBiometrics,
+            hardwareKeystoreActive = app.secure.isHardwareKeystoreEnclaveActive,
+            hardwareKeystoreDescription = app.secure.hardwareKeystoreStatusDescription,
             hapticFeedbackEnabled = prefs.haptics(),
             hapticStrength = prefs.hapticStrength(),
             typingHapticsEnabled = prefs.typingHaptics()
         )
+    }
+
+    fun updateProfile(name: String, email: String) {
+        val trimmedName = name.trim().ifBlank { "Relay User" }
+        val trimmedEmail = email.trim()
+        app.prefs.setUserName(trimmedName)
+        app.prefs.setUserEmail(trimmedEmail)
+        val initials = initialsOf(trimmedName)
+        val orKey = app.secure.key ?: ""
+        val subtitle = if (trimmedEmail.isNotBlank()) {
+            trimmedEmail
+        } else if (orKey.isNotEmpty()) {
+            formatMaskedKey(orKey)
+        } else {
+            "Free tier \u2022 No API key"
+        }
+        _uiState.update {
+            it.copy(
+                userName = trimmedName,
+                userInitials = initials,
+                userEmail = trimmedEmail,
+                userSubtitle = subtitle
+            )
+        }
+        showToast("Profile updated")
+    }
+
+    private fun initialsOf(name: String): String {
+        val parts = name.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
+        return when {
+            parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
+            parts.size == 1 && parts[0].length >= 2 -> parts[0].substring(0, 2).uppercase()
+            parts.size == 1 -> parts[0].uppercase()
+            else -> "RU"
+        }
     }
 
     fun showToast(message: String) {
@@ -165,25 +220,58 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun refreshTelemetryAndStorage() {
         viewModelScope.launch(Dispatchers.IO) {
             val chats = app.store.listChats("") ?: emptyList()
-            val allMessages = mutableListOf<Msg>()
-            for (chat in chats) {
-                val msgs = app.store.messages(chat.id) ?: emptyList()
-                allMessages.addAll(msgs)
+            val usageLogs = app.store.listAllUsageLogs()
+
+            val allLogs = if (usageLogs.isNotEmpty()) {
+                usageLogs
+            } else {
+                val fallback = mutableListOf<UsageLog>()
+                for (chat in chats) {
+                    val msgs = app.store.messages(chat.id) ?: emptyList()
+                    for (m in msgs) {
+                        if (Msg.ASSISTANT == m.role) {
+                            val inTok = if (m.promptTokens > 0) m.promptTokens else Tokens.estimate(m.content)
+                            val outTok = if (m.completionTokens > 0) m.completionTokens else Tokens.estimate(m.content)
+                            val reasonTok = if (!m.reasoning.isNullOrBlank()) Tokens.estimate(m.reasoning) else 0
+                            val free = m.cost <= 0.000001
+                            val log = UsageLog(
+                                m.created,
+                                m.modelId ?: "auto",
+                                m.modelLabel ?: m.modelId ?: "Auto",
+                                free,
+                                inTok,
+                                outTok,
+                                reasonTok,
+                                m.cost
+                            )
+                            fallback.add(log)
+                        }
+                    }
+                }
+                fallback
             }
 
             val now = System.currentTimeMillis()
             val thirtyDaysAgo = now - 30L * 86_400_000L
             val requestsToday = app.prefs.requestsToday()
 
-            val assistantAll = allMessages.filter { Msg.ASSISTANT == it.role }
-            val assistant30d = assistantAll.filter { it.created >= thirtyDaysAgo }
+            val logs30d = allLogs.filter { it.timestamp >= thirtyDaysAgo }
 
-            val metricsAll = computeUsageMetrics(assistantAll, requestsToday)
-            val metrics30d = computeUsageMetrics(assistant30d, requestsToday)
+            val metricsAll = computeUsageMetricsFromLogs(allLogs, requestsToday)
+            val metrics30d = computeUsageMetricsFromLogs(logs30d, requestsToday)
 
             val dbFile = app.getDatabasePath("relay.db")
+            val dbWal = app.getDatabasePath("relay.db-wal")
+            val dbShm = app.getDatabasePath("relay.db-shm")
+            val cacheDir = app.cacheDir
             val chatsDir = File(app.filesDir, "chats")
-            val totalBytes = (if (dbFile.exists()) dbFile.length() else 0L) + folderSizeBytes(chatsDir)
+
+            val dbBytes = (if (dbFile.exists()) dbFile.length() else 0L) +
+                (if (dbWal.exists()) dbWal.length() else 0L) +
+                (if (dbShm.exists()) dbShm.length() else 0L)
+            val cacheBytes = folderSizeBytes(cacheDir)
+            val filesBytes = folderSizeBytes(chatsDir)
+            val totalBytes = dbBytes + cacheBytes + filesBytes
 
             _uiState.update { current ->
                 current.copy(
@@ -191,13 +279,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     usage30Days = metrics30d,
                     usageAllTime = metricsAll,
                     conversationCount = chats.size,
-                    storageSizeLabel = formatStorageSize(totalBytes)
+                    storageSizeLabel = "${formatBytesShort(totalBytes)} local storage",
+                    databaseSizeBytes = dbBytes,
+                    cacheSizeBytes = cacheBytes,
+                    filesSizeBytes = filesBytes,
+                    totalStorageBytes = totalBytes,
+                    hardwareKeystoreActive = app.secure.isHardwareKeystoreEnclaveActive,
+                    hardwareKeystoreDescription = app.secure.hardwareKeystoreStatusDescription
                 )
             }
         }
     }
 
-    private fun computeUsageMetrics(messages: List<Msg>, freeToday: Int): UsageMetrics {
+    private fun computeUsageMetricsFromLogs(logs: List<UsageLog>, freeToday: Int): UsageMetrics {
         var totalInput = 0L
         var totalOutput = 0L
         var totalReasoning = 0L
@@ -216,37 +310,31 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         )
 
         val buckets = LinkedHashMap<String, ModelBucket>()
-        for (m in messages) {
-            val inTok = max(0, m.promptTokens).toLong()
-            val outTok = max(0, m.completionTokens).toLong()
-            val reasonEst = if (!m.reasoning.isNullOrBlank()) {
-                max(1L, (m.reasoning.length / 4.0).roundToLong())
-            } else {
-                0L
-            }
-            val adjOut = if (outTok > reasonEst) outTok - reasonEst else outTok
-            totalInput += inTok
-            totalOutput += adjOut
-            totalReasoning += reasonEst
-            totalCost += max(0.0, m.cost)
+        for (l in logs) {
+            val inTok = max(0, l.inputTokens).toLong()
+            val outTok = max(0, l.outputTokens).toLong()
+            val reasonTok = max(0, l.reasoningTokens).toLong()
 
-            val modelId = m.modelId?.takeIf { it.isNotBlank() } ?: "auto"
-            val label = m.modelLabel?.takeIf { it.isNotBlank() } ?: modelId.substringAfterLast('/')
-            val isFreeModel = m.cost <= 0.000001
-            if (isFreeModel) {
-                // Conservative savings estimate compared to standard frontier pricing ($2/1M blended)
-                estimatedSavings += ((inTok + outTok) / 1_000_000.0) * 2.0
+            totalInput += inTok
+            totalOutput += outTok
+            totalReasoning += reasonTok
+            totalCost += max(0.0, l.estimatedCostUsd)
+
+            val modelId = l.modelId.ifBlank { "auto" }
+            val label = l.modelName.ifBlank { modelId.substringAfterLast('/') }
+            if (l.isFreeTier) {
+                estimatedSavings += ((inTok + outTok + reasonTok) / 1_000_000.0) * 2.0
             }
 
             val bucket = buckets.getOrPut(modelId) {
                 ModelBucket(modelId = modelId, displayName = label)
             }
             bucket.requests += 1
-            bucket.tokens += (inTok + outTok)
-            bucket.reasoningTokens += reasonEst
-            bucket.cost += max(0.0, m.cost)
-            if (!isFreeModel) bucket.isFree = false
-            if (reasonEst > 0L) bucket.isReasoning = true
+            bucket.tokens += (inTok + outTok + reasonTok)
+            bucket.reasoningTokens += reasonTok
+            bucket.cost += max(0.0, l.estimatedCostUsd)
+            if (!l.isFreeTier) bucket.isFree = false
+            if (reasonTok > 0L) bucket.isReasoning = true
         }
 
         val topModels = buckets.values
@@ -271,7 +359,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 )
             }
 
-        val totalReqs = max(messages.size, freeToday)
+        val totalReqs = max(logs.size, freeToday)
         val historical = max(0, totalReqs - freeToday)
         val totalTok = totalInput + totalOutput + totalReasoning
 
@@ -291,32 +379,95 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun exportUsageLogsCsv() {
         viewModelScope.launch(Dispatchers.IO) {
-            val metrics = _uiState.value.activeUsage
-            val timeframe = _uiState.value.usageTimeframe.label
-            val sb = StringBuilder()
-            sb.appendLine("Relay Usage Export ($timeframe)")
-            sb.appendLine("model_id,model_name,tier,requests,total_tokens,reasoning_tokens,estimated_cost_usd")
-            if (metrics.topModels.isEmpty()) {
-                sb.appendLine("none,No recorded usage,Free,0,0,0,0.0000")
+            val allLogs = app.store.listAllUsageLogs()
+            val logs = if (allLogs.isNotEmpty()) {
+                allLogs
             } else {
-                for (row in metrics.topModels) {
-                    val safeName = row.displayName.replace("\"", "\"\"")
+                val fallback = mutableListOf<UsageLog>()
+                val chats = app.store.listChats("") ?: emptyList()
+                for (c in chats) {
+                    for (m in app.store.messages(c.id) ?: emptyList()) {
+                        if (Msg.ASSISTANT == m.role) {
+                            val inTok = if (m.promptTokens > 0) m.promptTokens else Tokens.estimate(m.content)
+                            val outTok = if (m.completionTokens > 0) m.completionTokens else Tokens.estimate(m.content)
+                            val reasonTok = if (!m.reasoning.isNullOrBlank()) Tokens.estimate(m.reasoning) else 0
+                            val free = m.cost <= 0.000001
+                            val log = UsageLog(
+                                m.created,
+                                m.modelId ?: "auto",
+                                m.modelLabel ?: m.modelId ?: "Auto",
+                                free,
+                                inTok,
+                                outTok,
+                                reasonTok,
+                                m.cost
+                            )
+                            fallback.add(log)
+                        }
+                    }
+                }
+                fallback
+            }
+
+            val sb = StringBuilder()
+            sb.appendLine("timestamp,model_id,model_name,tier,input_tokens,output_tokens,reasoning_tokens,cost_usd")
+            val dateFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }
+
+            if (logs.isEmpty()) {
+                sb.appendLine("${dateFmt.format(Date())},none,No recorded usage,FREE,0,0,0,0.0000")
+            } else {
+                for (l in logs.sortedByDescending { it.timestamp }) {
+                    val isoDate = dateFmt.format(Date(l.timestamp))
+                    val tierStr = if (l.isFreeTier) "FREE" else "PAID"
+                    val safeName = l.modelName.replace("\"", "\"\"")
+                    val safeModelId = l.modelId.replace("\"", "\"\"")
                     sb.appendLine(
-                        "\"${row.modelId}\",\"$safeName\",\"${row.badgeLabel}\",${row.requests},${row.totalTokens},${row.reasoningTokens},${String.format(Locale.US, "%.4f", row.estimatedCost)}"
+                        "\"$isoDate\",\"$safeModelId\",\"$safeName\",$tierStr,${l.inputTokens},${l.outputTokens},${l.reasoningTokens},${String.format(Locale.US, "%.4f", l.estimatedCostUsd)}"
                     )
                 }
             }
-            sb.appendLine()
-            sb.appendLine("summary_total_requests,${metrics.totalRequests}")
-            sb.appendLine("summary_input_tokens,${metrics.inputTokens}")
-            sb.appendLine("summary_output_tokens,${metrics.outputTokens}")
-            sb.appendLine("summary_reasoning_tokens,${metrics.reasoningTokens}")
-            sb.appendLine("summary_estimated_cost_usd,${String.format(Locale.US, "%.4f", metrics.estimatedCost)}")
+
+            val csvContent = sb.toString()
+            val success = saveCsvToDownloads("relay-usage-stats.csv", csvContent)
 
             withContext(Dispatchers.Main) {
-                FileOps.shareText(app, sb.toString(), "relay-usage-stats.csv")
-                showToast("Usage logs exported (CSV)")
+                if (!success) {
+                    FileOps.shareText(app, csvContent, "relay-usage-stats.csv")
+                }
+                showToast("Saved relay-usage-stats.csv to Downloads")
             }
+        }
+    }
+
+    private fun saveCsvToDownloads(filename: String, content: String): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "text/csv")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = app.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    app.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(content.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    }
+                    true
+                } else {
+                    false
+                }
+            } else {
+                val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                if (!downloadsDir.exists()) downloadsDir.mkdirs()
+                val targetFile = File(downloadsDir, filename)
+                targetFile.writeText(content, Charsets.UTF_8)
+                true
+            }
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -401,18 +552,31 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun updateDirectProviderKey(provider: DirectProvider, newKey: String) {
         val trimmed = newKey.trim()
-        app.prefs.raw().edit().putString(provider.keyPref, trimmed).apply()
+        when (provider) {
+            DirectProvider.ANTHROPIC -> app.secure.anthropicKey = trimmed
+            DirectProvider.OPENAI -> app.secure.openAiKey = trimmed
+        }
         val masked = trimmed.takeIf { it.isNotEmpty() }?.let(::formatMaskedKey)
         _uiState.update { current ->
             when (provider) {
-                DirectProvider.ANTHROPIC -> current.copy(anthropicKeyMasked = masked)
-                DirectProvider.OPENAI -> current.copy(openAiKeyMasked = masked)
+                DirectProvider.ANTHROPIC -> current.copy(
+                    anthropicKeyRaw = trimmed,
+                    anthropicKeyMasked = masked
+                )
+                DirectProvider.OPENAI -> current.copy(
+                    openAiKeyRaw = trimmed,
+                    openAiKeyMasked = masked
+                )
             }
         }
         showToast(
             if (trimmed.isNotEmpty()) "${provider.displayName} saved locally"
             else "${provider.displayName} removed"
         )
+    }
+
+    fun removeDirectProviderKey(provider: DirectProvider) {
+        updateDirectProviderKey(provider, "")
     }
 
     // ------------------------------------------------------------------ Routing & Models
@@ -524,25 +688,25 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     // ------------------------------------------------------------------ Security
 
     fun setAppLockEnabled(enabled: Boolean) {
-        app.prefs.raw().edit().putBoolean(PREF_APP_LOCK, enabled).apply()
+        app.secure.isAppLockEnabled = enabled
         _uiState.update { it.copy(appLockEnabled = enabled) }
         showToast(if (enabled) "App Lock enabled" else "App Lock disabled")
     }
 
     fun setLockTimeout(timeout: LockTimeout) {
-        app.prefs.raw().edit().putString(PREF_LOCK_TIMEOUT, timeout.prefKey).apply()
+        app.secure.lockTimeout = timeout.prefKey
         _uiState.update { it.copy(lockTimeout = timeout) }
         showToast("Lock timeout set to ${timeout.label}")
     }
 
     fun setBiometricUnlockEnabled(enabled: Boolean) {
-        app.prefs.raw().edit().putBoolean(PREF_BIOMETRIC_UNLOCK, enabled).apply()
+        app.secure.isBiometricUnlockEnabled = enabled
         _uiState.update { it.copy(biometricUnlockEnabled = enabled) }
         showToast(if (enabled) "Biometric unlock enabled" else "Biometric unlock disabled")
     }
 
     fun setProtectApiKeysWithBiometrics(enabled: Boolean) {
-        app.prefs.raw().edit().putBoolean(PREF_PROTECT_API_KEYS, enabled).apply()
+        app.secure.isProtectApiKeysWithBiometrics = enabled
         _uiState.update { it.copy(protectApiKeysWithBiometrics = enabled) }
         showToast(if (enabled) "API keys protected with biometrics" else "API key biometric lock disabled")
     }
@@ -552,13 +716,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             showToast("PIN must be exactly 6 digits")
             return false
         }
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(pin.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-        app.prefs.raw().edit().putString(PREF_PIN_HASH, digest).apply()
-        _uiState.update { it.copy(hasMasterPin = true) }
-        showToast("Master PIN updated successfully")
-        return true
+        val ok = app.secure.setMasterPin(pin)
+        if (ok) {
+            _uiState.update { it.copy(hasMasterPin = true) }
+            showToast("Master PIN updated successfully")
+            return true
+        } else {
+            showToast("Failed to update Master PIN")
+            return false
+        }
+    }
+
+    fun verifyMasterPin(pin: String): Boolean {
+        return app.secure.verifyMasterPin(pin)
     }
 
     // ------------------------------------------------------------------ Haptics & Feedback
@@ -650,15 +820,29 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun pruneCache() {
         viewModelScope.launch(Dispatchers.IO) {
             val cacheDir = app.cacheDir
-            val beforeBytes = folderSizeBytes(cacheDir)
+            val dbFile = app.getDatabasePath("relay.db")
+            val beforeDbBytes = if (dbFile.exists()) dbFile.length() else 0L
+            val beforeCacheBytes = folderSizeBytes(cacheDir)
+            val beforeTotal = beforeDbBytes + beforeCacheBytes
+
+            // Delete temporary thumbnail and export cache files in cacheDir
             cacheDir.listFiles()?.forEach { child ->
                 deleteFileQuietly(child)
             }
-            val afterBytes = folderSizeBytes(cacheDir)
-            val freed = max(0L, beforeBytes - afterBytes)
+
+            // Run SQLite VACUUM to reclaim deleted page space
+            try {
+                app.store.vacuum()
+            } catch (_: Exception) {}
+
+            val afterDbBytes = if (dbFile.exists()) dbFile.length() else 0L
+            val afterCacheBytes = folderSizeBytes(cacheDir)
+            val afterTotal = afterDbBytes + afterCacheBytes
+
+            val freed = max(0L, beforeTotal - afterTotal)
             refreshTelemetryAndStorage()
             withContext(Dispatchers.Main) {
-                val label = if (freed > 0L) "Cache pruned (Saved ${formatBytesShort(freed)})" else "Cache is already clean"
+                val label = if (freed > 0L) "Cache pruned (Saved ${formatBytesShort(freed)})" else "Cache is already clean (Saved 0 KB)"
                 showToast(label)
             }
         }

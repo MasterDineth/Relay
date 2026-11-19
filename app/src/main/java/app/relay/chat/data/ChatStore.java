@@ -159,8 +159,55 @@ public final class ChatStore {
         SQLiteDatabase w = db.getWritableDatabase();
         w.delete(Db.MSGS, null, null);
         w.delete(Db.CHATS, null, null);
+        w.delete(Db.USAGE_LOGS, null, null);
         cache.clear();
         fireChats();
+    }
+
+    public synchronized void vacuum() {
+        db.vacuum();
+    }
+
+    // ------------------------------------------------------------------ usage logs
+
+    public synchronized void recordUsage(UsageLog log) {
+        if (log == null) return;
+        ContentValues v = new ContentValues();
+        v.put("timestamp", log.timestamp <= 0 ? System.currentTimeMillis() : log.timestamp);
+        v.put("model_id", log.modelId == null ? "" : log.modelId);
+        v.put("model_name", log.modelName == null ? "" : log.modelName);
+        v.put("is_free", log.isFreeTier ? 1 : 0);
+        v.put("input_tokens", log.inputTokens);
+        v.put("output_tokens", log.outputTokens);
+        v.put("reasoning_tokens", log.reasoningTokens);
+        v.put("cost_usd", log.estimatedCostUsd);
+        db.getWritableDatabase().insert(Db.USAGE_LOGS, null, v);
+    }
+
+    public synchronized List<UsageLog> listUsageLogs(long sinceTimestamp) {
+        List<UsageLog> out = new ArrayList<>();
+        String sql = "SELECT id, timestamp, model_id, model_name, is_free, input_tokens, output_tokens, reasoning_tokens, cost_usd "
+                + "FROM " + Db.USAGE_LOGS + " WHERE timestamp >= ? ORDER BY timestamp DESC";
+        try (Cursor c = db.getReadableDatabase().rawQuery(sql, new String[]{String.valueOf(sinceTimestamp)})) {
+            while (c.moveToNext()) {
+                UsageLog l = new UsageLog();
+                l.id = c.getLong(0);
+                l.timestamp = c.getLong(1);
+                l.modelId = c.getString(2);
+                l.modelName = c.getString(3);
+                l.isFreeTier = c.getInt(4) != 0;
+                l.inputTokens = c.getInt(5);
+                l.outputTokens = c.getInt(6);
+                l.reasoningTokens = c.getInt(7);
+                l.estimatedCostUsd = c.getDouble(8);
+                out.add(l);
+            }
+        }
+        return out;
+    }
+
+    public synchronized List<UsageLog> listAllUsageLogs() {
+        return listUsageLogs(0L);
     }
 
     // ------------------------------------------------------------------ messages

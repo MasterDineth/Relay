@@ -91,8 +91,15 @@ fun RoutingModelsSection(
     onRefreshModels: () -> Unit,
     onUnhideAllModels: () -> Unit,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
+    val showBias = searchQuery.isEmpty() || SettingControlCard.ROUTING_BIAS.matches(searchQuery)
+    val showStepUp = searchQuery.isEmpty() || SettingControlCard.ROUTING_STEP_UP.matches(searchQuery)
+    val showAllowPaid = searchQuery.isEmpty() || SettingControlCard.ROUTING_ALLOW_PAID.matches(searchQuery)
+    val showCatalog = searchQuery.isEmpty() || SettingControlCard.ROUTING_CATALOG.matches(searchQuery)
+    val forceAll = !showBias && !showStepUp && !showAllowPaid && !showCatalog
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -104,146 +111,158 @@ fun RoutingModelsSection(
         )
 
         // Prefer Optimization Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 14.dp
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Prefer Optimization",
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = palette.onSurface
-                )
-                Text(
-                    text = "How Auto trades speed against analytical quality",
-                    fontFamily = Inter,
-                    fontSize = 13.sp,
-                    color = palette.onSurfaceVariant
+        if (showBias || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 14.dp
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Prefer Optimization",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.onSurface
+                    )
+                    Text(
+                        text = "How Auto trades speed against analytical quality",
+                        fontFamily = Inter,
+                        fontSize = 13.sp,
+                        color = palette.onSurfaceVariant
+                    )
+                }
+
+                ExpressiveConnectedButtonGroup(
+                    items = listOf(
+                        ConnectedButtonItem(
+                            id = RoutePrefs.Bias.SPEED.name,
+                            label = "Speed",
+                            isSelected = bias == RoutePrefs.Bias.SPEED,
+                            onClick = { onSelectBias(RoutePrefs.Bias.SPEED) }
+                        ),
+                        ConnectedButtonItem(
+                            id = RoutePrefs.Bias.BALANCED.name,
+                            label = "Balanced",
+                            isSelected = bias == RoutePrefs.Bias.BALANCED,
+                            onClick = { onSelectBias(RoutePrefs.Bias.BALANCED) }
+                        ),
+                        ConnectedButtonItem(
+                            id = RoutePrefs.Bias.QUALITY.name,
+                            label = "Quality",
+                            isSelected = bias == RoutePrefs.Bias.QUALITY,
+                            onClick = { onSelectBias(RoutePrefs.Bias.QUALITY) }
+                        )
+                    ),
+                    showCheckOnSelected = true,
+                    itemHeight = 44.dp,
+                    outerCorner = 22.dp,
+                    innerCorner = 6.dp,
+                    pressedCorner = 14.dp,
+                    unselectedContainerColor = palette.surfaceContainer,
+                    selectedContainerColor = palette.primaryFill,
+                    unselectedContentColor = palette.onSurfaceVariant,
+                    selectedContentColor = palette.onPrimaryFill,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-
-            ExpressiveConnectedButtonGroup(
-                items = listOf(
-                    ConnectedButtonItem(
-                        id = RoutePrefs.Bias.SPEED.name,
-                        label = "Speed",
-                        isSelected = bias == RoutePrefs.Bias.SPEED,
-                        onClick = { onSelectBias(RoutePrefs.Bias.SPEED) }
-                    ),
-                    ConnectedButtonItem(
-                        id = RoutePrefs.Bias.BALANCED.name,
-                        label = "Balanced",
-                        isSelected = bias == RoutePrefs.Bias.BALANCED,
-                        onClick = { onSelectBias(RoutePrefs.Bias.BALANCED) }
-                    ),
-                    ConnectedButtonItem(
-                        id = RoutePrefs.Bias.QUALITY.name,
-                        label = "Quality",
-                        isSelected = bias == RoutePrefs.Bias.QUALITY,
-                        onClick = { onSelectBias(RoutePrefs.Bias.QUALITY) }
-                    )
-                ),
-                showCheckOnSelected = true,
-                itemHeight = 44.dp,
-                outerCorner = 22.dp,
-                innerCorner = 6.dp,
-                pressedCorner = 14.dp,
-                unselectedContainerColor = palette.surfaceContainer,
-                selectedContainerColor = palette.primaryFill,
-                unselectedContentColor = palette.onSurfaceVariant,
-                selectedContentColor = palette.onPrimaryFill,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
 
         // Toggles Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 16.dp
-        ) {
-            SettingsSwitchRow(
-                title = "Step up when needed",
-                subtitle = "A small model can hand a hard question to a stronger one",
-                checked = stepUpWhenNeeded,
-                onCheckedChange = onToggleStepUp,
-                palette = palette
-            )
-            SettingsDivider(palette = palette)
-            SettingsSwitchRow(
-                title = "Allow paid models",
-                subtitle = "Off keeps Auto on free models only. Paid ones show their price",
-                checked = allowPaidModels,
-                onCheckedChange = onToggleAllowPaid,
-                palette = palette
-            )
+        if (showStepUp || showAllowPaid || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 16.dp
+            ) {
+                if (showStepUp || forceAll) {
+                    SettingsSwitchRow(
+                        title = "Step up when needed",
+                        subtitle = "A small model can hand a hard question to a stronger one",
+                        checked = stepUpWhenNeeded,
+                        onCheckedChange = onToggleStepUp,
+                        palette = palette
+                    )
+                }
+                if ((showStepUp || forceAll) && (showAllowPaid || forceAll)) {
+                    SettingsDivider(palette = palette)
+                }
+                if (showAllowPaid || forceAll) {
+                    SettingsSwitchRow(
+                        title = "Allow paid models",
+                        subtitle = "Off keeps Auto on free models only. Paid ones show their price",
+                        checked = allowPaidModels,
+                        onCheckedChange = onToggleAllowPaid,
+                        palette = palette
+                    )
+                }
+            }
         }
 
         // 2-column action cards (16.dp radius)
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val sideBySide = maxWidth >= 380.dp
-            if (sideBySide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CatalogActionCard(
-                        title = "Model Catalog",
-                        subtitle = catalogUpdatedText,
-                        buttonLabel = if (isRefreshingModels) "Refreshing..." else "Refresh list",
-                        isBusy = isRefreshingModels,
-                        icon = Icons.Rounded.Sync,
-                        onClick = onRefreshModels,
-                        emphasizeButton = true,
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                    CatalogActionCard(
-                        title = "Hidden Models",
-                        subtitle = "$hiddenModelCount hidden. Long-press a model to hide it",
-                        buttonLabel = "Unhide all models",
-                        isBusy = false,
-                        icon = Icons.Rounded.Visibility,
-                        onClick = onUnhideAllModels,
-                        emphasizeButton = false,
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CatalogActionCard(
-                        title = "Model Catalog",
-                        subtitle = catalogUpdatedText,
-                        buttonLabel = if (isRefreshingModels) "Refreshing..." else "Refresh list",
-                        isBusy = isRefreshingModels,
-                        icon = Icons.Rounded.Sync,
-                        onClick = onRefreshModels,
-                        emphasizeButton = true,
-                        palette = palette,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    CatalogActionCard(
-                        title = "Hidden Models",
-                        subtitle = "$hiddenModelCount hidden. Long-press a model to hide it",
-                        buttonLabel = "Unhide all models",
-                        isBusy = false,
-                        icon = Icons.Rounded.Visibility,
-                        onClick = onUnhideAllModels,
-                        emphasizeButton = false,
-                        palette = palette,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+        if (showCatalog || forceAll) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val sideBySide = maxWidth >= 380.dp
+                if (sideBySide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CatalogActionCard(
+                            title = "Model Catalog",
+                            subtitle = catalogUpdatedText,
+                            buttonLabel = if (isRefreshingModels) "Refreshing..." else "Refresh list",
+                            isBusy = isRefreshingModels,
+                            icon = Icons.Rounded.Sync,
+                            onClick = onRefreshModels,
+                            emphasizeButton = true,
+                            palette = palette,
+                            modifier = Modifier.weight(1f)
+                        )
+                        CatalogActionCard(
+                            title = "Hidden Models",
+                            subtitle = "$hiddenModelCount hidden. Long-press a model to hide it",
+                            buttonLabel = "Unhide all models",
+                            isBusy = false,
+                            icon = Icons.Rounded.Visibility,
+                            onClick = onUnhideAllModels,
+                            emphasizeButton = false,
+                            palette = palette,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CatalogActionCard(
+                            title = "Model Catalog",
+                            subtitle = catalogUpdatedText,
+                            buttonLabel = if (isRefreshingModels) "Refreshing..." else "Refresh list",
+                            isBusy = isRefreshingModels,
+                            icon = Icons.Rounded.Sync,
+                            onClick = onRefreshModels,
+                            emphasizeButton = true,
+                            palette = palette,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        CatalogActionCard(
+                            title = "Hidden Models",
+                            subtitle = "$hiddenModelCount hidden. Long-press a model to hide it",
+                            buttonLabel = "Unhide all models",
+                            isBusy = false,
+                            icon = Icons.Rounded.Visibility,
+                            onClick = onUnhideAllModels,
+                            emphasizeButton = false,
+                            palette = palette,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
@@ -350,10 +369,16 @@ fun ChatReasoningSection(
     onToggleShowReasoning: (Boolean) -> Unit,
     onToggleDetectFileRequests: (Boolean) -> Unit,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
     var isEditingInstructions by remember { mutableStateOf(false) }
     var draftInstructions by remember(customInstructions) { mutableStateOf(customInstructions) }
+
+    val showInstructions = searchQuery.isEmpty() || SettingControlCard.CHAT_INSTRUCTIONS.matches(searchQuery)
+    val showReasoningTrace = searchQuery.isEmpty() || SettingControlCard.CHAT_REASONING_TRACE.matches(searchQuery)
+    val showFileRequests = searchQuery.isEmpty() || SettingControlCard.CHAT_FILE_REQUESTS.matches(searchQuery)
+    val forceAll = !showInstructions && !showReasoningTrace && !showFileRequests
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -366,194 +391,206 @@ fun ChatReasoningSection(
         )
 
         // Custom Instructions Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 10.dp
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        if (showInstructions || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 10.dp
             ) {
-                Text(
-                    text = "Custom instructions",
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = palette.onSurface
-                )
-
-                Surface(
-                    onClick = {
-                        if (isEditingInstructions) {
-                            onSaveCustomInstructions(draftInstructions)
-                            isEditingInstructions = false
-                        } else {
-                            draftInstructions = customInstructions
-                            isEditingInstructions = true
-                        }
-                    },
-                    shape = CircleShape,
-                    color = palette.primaryFill
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = if (isEditingInstructions) "Save" else "Configure",
+                        text = "Custom instructions",
                         fontFamily = PlusJakartaSans,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = palette.onPrimaryFill,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.onSurface
                     )
-                }
-            }
 
-            Text(
-                text = "Provide persistent instructions the model should remember across every thread.",
-                fontFamily = Inter,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                color = palette.onSurfaceVariant
-            )
-
-            AnimatedContent(
-                targetState = isEditingInstructions,
-                label = "instructionsEditor"
-            ) { editing ->
-                if (editing) {
-                    OutlinedTextField(
-                        value = draftInstructions,
-                        onValueChange = { draftInstructions = it },
-                        placeholder = {
-                            Text(
-                                text = "e.g., Answer concisely, favor runnable code, and summarize tradeoffs.",
-                                fontFamily = Inter,
-                                fontSize = 13.sp,
-                                color = palette.onSurfaceVariant.copy(alpha = 0.65f)
-                            )
-                        },
-                        minLines = 3,
-                        maxLines = 6,
-                        shape = RoundedCornerShape(16.dp),
-                        textStyle = TextStyle(
-                            fontFamily = JetBrainsMono,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp,
-                            color = palette.onSurface
-                        ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = palette.surfaceContainer,
-                            unfocusedContainerColor = palette.surfaceLow,
-                            focusedBorderColor = palette.primaryFill,
-                            unfocusedBorderColor = palette.surfaceContainerHighest,
-                            cursorColor = palette.primaryText
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    val accentBarColor = PrimaryEspresso
-                    val previewText = if (customInstructions.isBlank()) {
-                        "Status: Default persona. Concise, insightful, empathetic and technical responses."
-                    } else {
-                        "Status: $customInstructions"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(palette.surfaceLow)
-                            .drawBehind {
-                                drawRoundRect(
-                                    color = accentBarColor,
-                                    topLeft = Offset.Zero,
-                                    size = Size(width = 4.dp.toPx(), height = size.height),
-                                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-                                )
+                    Surface(
+                        onClick = {
+                            if (isEditingInstructions) {
+                                onSaveCustomInstructions(draftInstructions)
+                                isEditingInstructions = false
+                            } else {
+                                draftInstructions = customInstructions
+                                isEditingInstructions = true
                             }
-                            .padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)
+                        },
+                        shape = CircleShape,
+                        color = palette.primaryFill
                     ) {
                         Text(
-                            text = previewText,
-                            fontFamily = JetBrainsMono,
-                            fontSize = 12.sp,
-                            lineHeight = 19.sp,
-                            color = palette.onSurfaceVariant
+                            text = if (isEditingInstructions) "Save" else "Configure",
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = palette.onPrimaryFill,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
+                    }
+                }
+
+                Text(
+                    text = "Provide persistent instructions the model should remember across every thread.",
+                    fontFamily = Inter,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    color = palette.onSurfaceVariant
+                )
+
+                AnimatedContent(
+                    targetState = isEditingInstructions,
+                    label = "instructionsEditor"
+                ) { editing ->
+                    if (editing) {
+                        OutlinedTextField(
+                            value = draftInstructions,
+                            onValueChange = { draftInstructions = it },
+                            placeholder = {
+                                Text(
+                                    text = "e.g., Answer concisely, favor runnable code, and summarize tradeoffs.",
+                                    fontFamily = Inter,
+                                    fontSize = 13.sp,
+                                    color = palette.onSurfaceVariant.copy(alpha = 0.65f)
+                                )
+                            },
+                            minLines = 3,
+                            maxLines = 6,
+                            shape = RoundedCornerShape(16.dp),
+                            textStyle = TextStyle(
+                                fontFamily = JetBrainsMono,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                                color = palette.onSurface
+                            ),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = palette.surfaceContainer,
+                                unfocusedContainerColor = palette.surfaceLow,
+                                focusedBorderColor = palette.primaryFill,
+                                unfocusedBorderColor = palette.surfaceContainerHighest,
+                                cursorColor = palette.primaryText
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        val accentBarColor = PrimaryEspresso
+                        val previewText = if (customInstructions.isBlank()) {
+                            "Status: Default persona. Concise, insightful, empathetic and technical responses."
+                        } else {
+                            "Status: $customInstructions"
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(palette.surfaceLow)
+                                .drawBehind {
+                                    drawRoundRect(
+                                        color = accentBarColor,
+                                        topLeft = Offset.Zero,
+                                        size = Size(width = 4.dp.toPx(), height = size.height),
+                                        cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                                    )
+                                }
+                                .padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)
+                        ) {
+                            Text(
+                                text = previewText,
+                                fontFamily = JetBrainsMono,
+                                fontSize = 12.sp,
+                                lineHeight = 19.sp,
+                                color = palette.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
         }
 
         // Toggles Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 16.dp
-        ) {
-            SettingsSwitchRow(
-                title = "Show reasoning",
-                subtitle = "Display a model's thinking when it shares it",
-                checked = showReasoning,
-                onCheckedChange = onToggleShowReasoning,
-                palette = palette
-            )
-            SettingsDivider(palette = palette)
-            SettingsSwitchRow(
-                title = "Detect file requests",
-                subtitle = "Adds Word, Slides, PDF and Sheets know-how when you ask for a file",
-                checked = detectFileRequests,
-                onCheckedChange = onToggleDetectFileRequests,
-                palette = palette
-            )
+        if (showReasoningTrace || showFileRequests || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 16.dp
+            ) {
+                if (showReasoningTrace || forceAll) {
+                    SettingsSwitchRow(
+                        title = "Show reasoning",
+                        subtitle = "Display a model's thinking when it shares it",
+                        checked = showReasoning,
+                        onCheckedChange = onToggleShowReasoning,
+                        palette = palette
+                    )
+                }
+                if ((showReasoningTrace || forceAll) && (showFileRequests || forceAll)) {
+                    SettingsDivider(palette = palette)
+                }
+                if (showFileRequests || forceAll) {
+                    SettingsSwitchRow(
+                        title = "Detect file requests",
+                        subtitle = "Adds Word, Slides, PDF and Sheets know-how when you ask for a file",
+                        checked = detectFileRequests,
+                        onCheckedChange = onToggleDetectFileRequests,
+                        palette = palette
+                    )
+                }
+            }
         }
 
         // Thought Expander Preview Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 16.dp,
-            elevation = 1.dp,
-            containerColor = palette.surfaceLow,
-            contentPadding = 16.dp,
-            verticalSpacing = 8.dp
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+        if (showReasoningTrace || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 16.dp,
+                elevation = 1.dp,
+                containerColor = palette.surfaceLow,
+                contentPadding = 16.dp,
+                verticalSpacing = 8.dp
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.PsychologyAlt,
-                    contentDescription = null,
-                    tint = palette.amberDeep,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = "THOUGHT EXPANDER PREVIEW",
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.8.sp,
-                    color = palette.amberDeep
-                )
-            }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PsychologyAlt,
+                        contentDescription = null,
+                        tint = palette.amberDeep,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "THOUGHT EXPANDER PREVIEW",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.8.sp,
+                        color = palette.amberDeep
+                    )
+                }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(palette.surfaceContainer)
-                    .padding(12.dp)
-            ) {
-                Text(
-                    text = "> Parsing prompt intent: User asked for warm cream and deep espresso palette alignment.\n> Synchronizing surface tone hierarchy with direct OpenRouter routing. Complete.",
-                    fontFamily = JetBrainsMono,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
-                    color = palette.onSurfaceVariant
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.surfaceContainer)
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = "> Parsing prompt intent: User asked for warm cream and deep espresso palette alignment.\n> Synchronizing surface tone hierarchy with direct OpenRouter routing. Complete.",
+                        fontFamily = JetBrainsMono,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        color = palette.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -570,8 +607,13 @@ fun AppearanceThemeSection(
     onSelectThemeMode: (String) -> Unit,
     onSelectAccent: (AccentOption) -> Unit,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
+    val showThemeMode = searchQuery.isEmpty() || SettingControlCard.THEME_MODE.matches(searchQuery)
+    val showAccent = searchQuery.isEmpty() || SettingControlCard.THEME_ACCENT.matches(searchQuery)
+    val forceAll = !showThemeMode && !showAccent
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -583,96 +625,100 @@ fun AppearanceThemeSection(
         )
 
         // Theme Mode Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 14.dp
-        ) {
-            Text(
-                text = "Theme Mode",
-                fontFamily = PlusJakartaSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                color = palette.onSurface
-            )
-
-            ExpressiveConnectedButtonGroup(
-                items = listOf(
-                    ConnectedButtonItem(
-                        id = Prefs.THEME_SYSTEM,
-                        label = "System",
-                        icon = Icons.Rounded.Devices,
-                        isSelected = themeMode == Prefs.THEME_SYSTEM,
-                        onClick = { onSelectThemeMode(Prefs.THEME_SYSTEM) }
-                    ),
-                    ConnectedButtonItem(
-                        id = Prefs.THEME_LIGHT,
-                        label = "Light",
-                        icon = Icons.Rounded.LightMode,
-                        isSelected = themeMode == Prefs.THEME_LIGHT,
-                        onClick = { onSelectThemeMode(Prefs.THEME_LIGHT) }
-                    ),
-                    ConnectedButtonItem(
-                        id = Prefs.THEME_DARK,
-                        label = "Dark",
-                        icon = Icons.Rounded.DarkMode,
-                        isSelected = themeMode == Prefs.THEME_DARK,
-                        onClick = { onSelectThemeMode(Prefs.THEME_DARK) }
-                    )
-                ),
-                layout = ConnectedButtonLayout.VERTICAL,
-                itemHeight = 68.dp,
-                outerCorner = 20.dp,
-                innerCorner = 6.dp,
-                pressedCorner = 14.dp,
-                fontSize = 13.sp,
-                unselectedContainerColor = palette.surfaceContainer,
-                selectedContainerColor = palette.primaryFill,
-                unselectedContentColor = palette.onSurfaceVariant,
-                selectedContentColor = palette.onPrimaryFill,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        // Accent Color Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 14.dp
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (showThemeMode || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 14.dp
+            ) {
                 Text(
-                    text = "Accent Color",
+                    text = "Theme Mode",
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = palette.onSurface
                 )
-                Text(
-                    text = "Warm organic accents tuned for deep espresso contrast",
-                    fontFamily = Inter,
+
+                ExpressiveConnectedButtonGroup(
+                    items = listOf(
+                        ConnectedButtonItem(
+                            id = Prefs.THEME_SYSTEM,
+                            label = "System",
+                            icon = Icons.Rounded.Devices,
+                            isSelected = themeMode == Prefs.THEME_SYSTEM,
+                            onClick = { onSelectThemeMode(Prefs.THEME_SYSTEM) }
+                        ),
+                        ConnectedButtonItem(
+                            id = Prefs.THEME_LIGHT,
+                            label = "Light",
+                            icon = Icons.Rounded.LightMode,
+                            isSelected = themeMode == Prefs.THEME_LIGHT,
+                            onClick = { onSelectThemeMode(Prefs.THEME_LIGHT) }
+                        ),
+                        ConnectedButtonItem(
+                            id = Prefs.THEME_DARK,
+                            label = "Dark",
+                            icon = Icons.Rounded.DarkMode,
+                            isSelected = themeMode == Prefs.THEME_DARK,
+                            onClick = { onSelectThemeMode(Prefs.THEME_DARK) }
+                        )
+                    ),
+                    layout = ConnectedButtonLayout.VERTICAL,
+                    itemHeight = 68.dp,
+                    outerCorner = 20.dp,
+                    innerCorner = 6.dp,
+                    pressedCorner = 14.dp,
                     fontSize = 13.sp,
-                    color = palette.onSurfaceVariant
+                    unselectedContainerColor = palette.surfaceContainer,
+                    selectedContainerColor = palette.primaryFill,
+                    unselectedContentColor = palette.onSurfaceVariant,
+                    selectedContentColor = palette.onPrimaryFill,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        // Accent Color Card
+        if (showAccent || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 14.dp
             ) {
-                AccentOption.entries.forEach { option ->
-                    AccentColorSwatch(
-                        option = option,
-                        selected = option == accentOption,
-                        onClick = { onSelectAccent(option) },
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Accent Color",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = palette.onSurface
                     )
+                    Text(
+                        text = "Warm organic accents tuned for deep espresso contrast",
+                        fontFamily = Inter,
+                        fontSize = 13.sp,
+                        color = palette.onSurfaceVariant
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AccentOption.entries.forEach { option ->
+                        AccentColorSwatch(
+                            option = option,
+                            selected = option == accentOption,
+                            onClick = { onSelectAccent(option) },
+                            palette = palette,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }

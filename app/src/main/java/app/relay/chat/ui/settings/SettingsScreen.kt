@@ -93,9 +93,21 @@ fun SettingsScreen(
     var editingProvider by remember { mutableStateOf<DirectProvider?>(null) }
     var showMasterPinDialog by remember { mutableStateOf(false) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
+    var showProfileDialog by remember { mutableStateOf(false) }
+    var showPinVerificationDialog by remember { mutableStateOf(false) }
+    var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val filteredCategories = remember(searchQuery) {
         SettingsCategory.entries.filter { it.matches(searchQuery) }
+    }
+
+    val performProtectedAction: (() -> Unit) -> Unit = { action ->
+        if (uiState.protectApiKeysWithBiometrics && uiState.hasMasterPin) {
+            pendingProtectedAction = action
+            showPinVerificationDialog = true
+        } else {
+            action()
+        }
     }
 
     BoxWithConstraints(
@@ -104,7 +116,13 @@ fun SettingsScreen(
             .background(palette.canvasTop)
     ) {
         val isExpanded = maxWidth >= 600.dp
-        val effectiveTabletCategory = selectedCategory ?: SettingsCategory.USAGE_STATS
+        val effectiveTabletCategory = remember(selectedCategory, filteredCategories) {
+            if (selectedCategory != null && selectedCategory in filteredCategories) {
+                selectedCategory!!
+            } else {
+                filteredCategories.firstOrNull() ?: SettingsCategory.USAGE_STATS
+            }
+        }
 
         val handleBackNavigation: () -> Unit = {
             Haptics.play(view, Haptics.Kind.TAP)
@@ -156,6 +174,10 @@ fun SettingsScreen(
                                     Haptics.play(view, Haptics.Kind.SELECT)
                                     selectedCategory = category
                                 },
+                                onEditProfile = {
+                                    Haptics.play(view, Haptics.Kind.TAP)
+                                    showProfileDialog = true
+                                },
                                 onOpenSpecs = {
                                     Haptics.play(view, Haptics.Kind.TAP)
                                     showSpecsDialog = true
@@ -182,10 +204,22 @@ fun SettingsScreen(
                                     category = category,
                                     uiState = uiState,
                                     viewModel = viewModel,
-                                    onEditOpenRouterKey = { showOpenRouterKeyDialog = true },
-                                    onEditDirectProvider = { editingProvider = it },
+                                    searchQuery = searchQuery,
+                                    onCopyOpenRouterKey = {
+                                        performProtectedAction { viewModel.copyOpenRouterKey() }
+                                    },
+                                    onEditOpenRouterKey = {
+                                        performProtectedAction { showOpenRouterKeyDialog = true }
+                                    },
+                                    onEditDirectProvider = { provider ->
+                                        performProtectedAction { editingProvider = provider }
+                                    },
+                                    onRemoveDirectProvider = { provider ->
+                                        performProtectedAction { viewModel.removeDirectProviderKey(provider) }
+                                    },
                                     onOpenOpenRouterDashboard = { openBrowser(context, "https://openrouter.ai/settings/keys") },
                                     onChangeMasterPin = { showMasterPinDialog = true },
+                                    onRequireMasterPinToEnable = { showMasterPinDialog = true },
                                     onRequestDeleteAllChats = { showDeleteAllDialog = true },
                                     palette = palette
                                 )
@@ -227,6 +261,10 @@ fun SettingsScreen(
                                         Haptics.play(view, Haptics.Kind.SELECT)
                                         selectedCategory = category
                                     },
+                                    onEditProfile = {
+                                        Haptics.play(view, Haptics.Kind.TAP)
+                                        showProfileDialog = true
+                                    },
                                     onOpenSpecs = {
                                         Haptics.play(view, Haptics.Kind.TAP)
                                         showSpecsDialog = true
@@ -257,10 +295,22 @@ fun SettingsScreen(
                                     category = mobileCategory,
                                     uiState = uiState,
                                     viewModel = viewModel,
-                                    onEditOpenRouterKey = { showOpenRouterKeyDialog = true },
-                                    onEditDirectProvider = { editingProvider = it },
+                                    searchQuery = searchQuery,
+                                    onCopyOpenRouterKey = {
+                                        performProtectedAction { viewModel.copyOpenRouterKey() }
+                                    },
+                                    onEditOpenRouterKey = {
+                                        performProtectedAction { showOpenRouterKeyDialog = true }
+                                    },
+                                    onEditDirectProvider = { provider ->
+                                        performProtectedAction { editingProvider = provider }
+                                    },
+                                    onRemoveDirectProvider = { provider ->
+                                        performProtectedAction { viewModel.removeDirectProviderKey(provider) }
+                                    },
                                     onOpenOpenRouterDashboard = { openBrowser(context, "https://openrouter.ai/settings/keys") },
                                     onChangeMasterPin = { showMasterPinDialog = true },
+                                    onRequireMasterPinToEnable = { showMasterPinDialog = true },
                                     onRequestDeleteAllChats = { showDeleteAllDialog = true },
                                     palette = palette
                                 )
@@ -286,7 +336,40 @@ fun SettingsScreen(
 
     if (showSpecsDialog) {
         SystemSpecsDialog(
+            uiState = uiState,
             onDismiss = { showSpecsDialog = false },
+            palette = palette
+        )
+    }
+
+    if (showProfileDialog) {
+        ProfileEditDialog(
+            initialName = uiState.userName,
+            initialEmail = uiState.userEmail,
+            onDismiss = { showProfileDialog = false },
+            onSave = { name, email ->
+                viewModel.updateProfile(name, email)
+                showProfileDialog = false
+            },
+            palette = palette
+        )
+    }
+
+    if (showPinVerificationDialog) {
+        PinVerificationDialog(
+            title = "Verify Master PIN",
+            description = "Enter 6-digit Master PIN to access protected API keys.",
+            onDismiss = {
+                showPinVerificationDialog = false
+                pendingProtectedAction = null
+            },
+            onVerifyPin = { pin -> viewModel.verifyMasterPin(pin) },
+            onSuccess = {
+                val action = pendingProtectedAction
+                pendingProtectedAction = null
+                showPinVerificationDialog = false
+                action?.invoke()
+            },
             palette = palette
         )
     }
@@ -307,11 +390,15 @@ fun SettingsScreen(
     }
 
     editingProvider?.let { provider ->
+        val initialKey = when (provider) {
+            DirectProvider.ANTHROPIC -> uiState.anthropicKeyRaw
+            DirectProvider.OPENAI -> uiState.openAiKeyRaw
+        }
         ApiKeyEditDialog(
             title = provider.displayName,
             description = "Optional direct endpoint credential. Leave blank to continue routing through OpenRouter.",
             placeholder = provider.keyHint,
-            initialValue = "",
+            initialValue = initialKey,
             onDismiss = { editingProvider = null },
             onSave = { newKey ->
                 viewModel.updateDirectProviderKey(provider, newKey)
@@ -324,7 +411,13 @@ fun SettingsScreen(
     if (showMasterPinDialog) {
         MasterPinDialog(
             onDismiss = { showMasterPinDialog = false },
-            onSavePin = { pin -> viewModel.setMasterPin(pin) },
+            onSavePin = { pin ->
+                val ok = viewModel.setMasterPin(pin)
+                if (ok) {
+                    viewModel.setAppLockEnabled(true)
+                }
+                ok
+            },
             palette = palette
         )
     }
@@ -370,7 +463,7 @@ private fun SettingsTopHeaderBar(
                 modifier = Modifier
                     .widthIn(max = 860.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Start
             ) {
@@ -484,6 +577,7 @@ private fun MasterColumnBody(
     categories: List<SettingsCategory>,
     activeCategory: SettingsCategory?,
     onSelectCategory: (SettingsCategory) -> Unit,
+    onEditProfile: () -> Unit,
     onOpenSpecs: () -> Unit,
     palette: SettingsPalette
 ) {
@@ -495,6 +589,7 @@ private fun MasterColumnBody(
         dailyFreeLimit = uiState.dailyFreeLimit,
         isKeyConfigured = uiState.isKeyConnected,
         badgeText = uiState.keyBadgeText,
+        onEditProfile = onEditProfile,
         palette = palette
     )
 
@@ -522,10 +617,14 @@ private fun SettingsDetailContent(
     category: SettingsCategory,
     uiState: SettingsUiState,
     viewModel: SettingsViewModel,
+    searchQuery: String,
+    onCopyOpenRouterKey: () -> Unit,
     onEditOpenRouterKey: () -> Unit,
     onEditDirectProvider: (DirectProvider) -> Unit,
+    onRemoveDirectProvider: (DirectProvider) -> Unit,
     onOpenOpenRouterDashboard: () -> Unit,
     onChangeMasterPin: () -> Unit,
+    onRequireMasterPinToEnable: () -> Unit,
     onRequestDeleteAllChats: () -> Unit,
     palette: SettingsPalette
 ) {
@@ -544,7 +643,8 @@ private fun SettingsDetailContent(
                     Haptics.play(view, Haptics.Kind.TAP)
                     viewModel.exportUsageLogsCsv()
                 },
-                palette = palette
+                palette = palette,
+                searchQuery = searchQuery
             )
         }
 
@@ -557,7 +657,7 @@ private fun SettingsDetailContent(
                 dailyFreeLimit = uiState.dailyFreeLimit,
                 onCopyOpenRouterKey = {
                     Haptics.play(view, Haptics.Kind.TAP)
-                    viewModel.copyOpenRouterKey()
+                    onCopyOpenRouterKey()
                 },
                 onEditOpenRouterKey = {
                     Haptics.play(view, Haptics.Kind.TAP)
@@ -567,11 +667,16 @@ private fun SettingsDetailContent(
                     Haptics.play(view, Haptics.Kind.TAP)
                     onEditDirectProvider(provider)
                 },
+                onRemoveDirectProvider = { provider ->
+                    Haptics.play(view, Haptics.Kind.TAP)
+                    onRemoveDirectProvider(provider)
+                },
                 onOpenOpenRouterDashboard = {
                     Haptics.play(view, Haptics.Kind.TAP)
                     onOpenOpenRouterDashboard()
                 },
-                palette = palette
+                palette = palette,
+                searchQuery = searchQuery
             )
         }
 
@@ -603,7 +708,8 @@ private fun SettingsDetailContent(
                     Haptics.play(view, Haptics.Kind.TAP)
                     viewModel.unhideAllModels()
                 },
-                palette = palette
+                palette = palette,
+                searchQuery = searchQuery
             )
         }
 
@@ -624,7 +730,8 @@ private fun SettingsDetailContent(
                     Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
                     viewModel.setDetectFileRequests(enabled)
                 },
-                palette = palette
+                palette = palette,
+                searchQuery = searchQuery
             )
         }
 
@@ -640,7 +747,8 @@ private fun SettingsDetailContent(
                     Haptics.play(view, Haptics.Kind.SELECT)
                     viewModel.setAccentOption(option)
                 },
-                palette = palette
+                palette = palette,
+                searchQuery = searchQuery
             )
         }
 
@@ -653,7 +761,11 @@ private fun SettingsDetailContent(
                 protectApiKeysWithBiometrics = uiState.protectApiKeysWithBiometrics,
                 onToggleAppLock = { enabled ->
                     Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
-                    viewModel.setAppLockEnabled(enabled)
+                    if (enabled && !uiState.hasMasterPin) {
+                        onRequireMasterPinToEnable()
+                    } else {
+                        viewModel.setAppLockEnabled(enabled)
+                    }
                 },
                 onSelectLockTimeout = { timeout ->
                     Haptics.play(view, Haptics.Kind.SELECT)
@@ -671,7 +783,10 @@ private fun SettingsDetailContent(
                     Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
                     viewModel.setProtectApiKeysWithBiometrics(enabled)
                 },
-                palette = palette
+                palette = palette,
+                hardwareKeystoreActive = uiState.hardwareKeystoreActive,
+                hardwareKeystoreDescription = uiState.hardwareKeystoreDescription,
+                searchQuery = searchQuery
             )
         }
 
@@ -692,7 +807,8 @@ private fun SettingsDetailContent(
                     viewModel.setTypingHapticsEnabled(enabled)
                     Haptics.play(view, if (enabled) Haptics.Kind.TOGGLE_ON else Haptics.Kind.TOGGLE_OFF)
                 },
-                palette = palette
+                palette = palette,
+                searchQuery = searchQuery
             )
         }
 
@@ -712,14 +828,16 @@ private fun SettingsDetailContent(
                     Haptics.play(view, Haptics.Kind.TAP)
                     onRequestDeleteAllChats()
                 },
-                palette = palette
+                palette = palette,
+                searchQuery = searchQuery
             )
         }
 
         SettingsCategory.ABOUT_RELAY -> {
             AboutRelaySection(
                 versionName = uiState.versionName,
-                palette = palette
+                palette = palette,
+                searchQuery = searchQuery
             )
         }
     }

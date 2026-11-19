@@ -63,8 +63,22 @@ fun SecuritySection(
     onChangeMasterPin: () -> Unit,
     onToggleProtectApiKeys: (Boolean) -> Unit,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hardwareKeystoreActive: Boolean = true,
+    hardwareKeystoreDescription: String = "Keys & tokens encrypted via Android Keystore StrongBox",
+    searchQuery: String = ""
 ) {
+    val showHardwareKeystore = searchQuery.isEmpty() || SettingControlCard.SECURITY_HARDWARE_KEYSTORE.matches(searchQuery)
+    val showAppLock = searchQuery.isEmpty() || SettingControlCard.SECURITY_APP_LOCK.matches(searchQuery)
+    val showBiometrics = searchQuery.isEmpty() || SettingControlCard.SECURITY_BIOMETRICS.matches(searchQuery)
+    val showMasterPin = searchQuery.isEmpty() || SettingControlCard.SECURITY_MASTER_PIN.matches(searchQuery)
+    val showProtectKeys = searchQuery.isEmpty() || SettingControlCard.SECURITY_PROTECT_API_KEYS.matches(searchQuery)
+    val forceAll = !showHardwareKeystore && !showAppLock && !showBiometrics && !showMasterPin && !showProtectKeys
+
+    val dotColor = if (hardwareKeystoreActive) EmeraldActive else palette.amberDeep
+    val pingColor = if (hardwareKeystoreActive) EmeraldPing else palette.amberDeep.copy(alpha = 0.35f)
+    val bannerTitle = if (hardwareKeystoreActive) "Device Hardware Keystore Enclave Active" else "Software Keystore Fallback Active"
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -76,224 +90,238 @@ fun SecuritySection(
         )
 
         // Hardware Keystore Status Banner (16.dp radius)
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 16.dp,
-            elevation = 1.dp,
-            containerColor = palette.surfaceLow,
-            contentPadding = 16.dp,
-            verticalSpacing = 0.dp
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        if (showHardwareKeystore || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 16.dp,
+                elevation = 1.dp,
+                containerColor = palette.surfaceLow,
+                contentPadding = 16.dp,
+                verticalSpacing = 0.dp
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    PulsingDot(
-                        color = EmeraldActive,
-                        pingColor = EmeraldPing,
-                        size = 11.dp
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Device Hardware Keystore Enclave Active",
-                            fontFamily = PlusJakartaSans,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = palette.onSurface
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PulsingDot(
+                            color = dotColor,
+                            pingColor = pingColor,
+                            size = 11.dp
                         )
-                        Text(
-                            text = "Keys & tokens encrypted via Android Keystore StrongBox",
-                            fontFamily = Inter,
-                            fontSize = 12.sp,
-                            color = palette.onSurfaceVariant
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = bannerTitle,
+                                fontFamily = PlusJakartaSans,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = palette.onSurface
+                            )
+                            Text(
+                                text = hardwareKeystoreDescription,
+                                fontFamily = Inter,
+                                fontSize = 12.sp,
+                                color = palette.onSurfaceVariant
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = "Hardware Keystore status",
+                        tint = dotColor,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Rounded.VerifiedUser,
-                    contentDescription = "Hardware Keystore active",
-                    tint = EmeraldActive,
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
 
         // Enable App Lock Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 14.dp
-        ) {
-            SettingsSwitchRow(
-                title = "Enable App Lock",
-                subtitle = "Secures Relay when switching apps or closing screen",
-                checked = appLockEnabled,
-                onCheckedChange = onToggleAppLock,
-                palette = palette
-            )
-
-            SettingsDivider(palette = palette)
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Require unlock after",
-                    fontFamily = Inter,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    color = palette.onSurfaceVariant
+        if (showAppLock || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 14.dp
+            ) {
+                SettingsSwitchRow(
+                    title = "Enable App Lock",
+                    subtitle = "Secures Relay when switching apps or closing screen",
+                    checked = appLockEnabled,
+                    onCheckedChange = onToggleAppLock,
+                    palette = palette
                 )
 
-                ExpressiveConnectedButtonGroup(
-                    items = LockTimeout.entries.map { timeout ->
-                        ConnectedButtonItem(
-                            id = timeout.name,
-                            label = timeout.label,
-                            isSelected = timeout == lockTimeout,
-                            onClick = { onSelectLockTimeout(timeout) }
-                        )
-                    },
-                    itemHeight = 38.dp,
-                    outerCorner = 19.dp,
-                    innerCorner = 6.dp,
-                    pressedCorner = 12.dp,
-                    fontSize = 12.sp,
-                    unselectedContainerColor = palette.surfaceContainer,
-                    selectedContainerColor = palette.primaryFill,
-                    unselectedContentColor = palette.onSurfaceVariant,
-                    selectedContentColor = palette.onPrimaryFill,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                SettingsDivider(palette = palette)
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Require unlock after",
+                        fontFamily = Inter,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        color = palette.onSurfaceVariant
+                    )
+
+                    ExpressiveConnectedButtonGroup(
+                        items = LockTimeout.entries.map { timeout ->
+                            ConnectedButtonItem(
+                                id = timeout.name,
+                                label = timeout.label,
+                                isSelected = timeout == lockTimeout,
+                                onClick = { onSelectLockTimeout(timeout) }
+                            )
+                        },
+                        itemHeight = 38.dp,
+                        outerCorner = 19.dp,
+                        innerCorner = 6.dp,
+                        pressedCorner = 12.dp,
+                        fontSize = 12.sp,
+                        unselectedContainerColor = palette.surfaceContainer,
+                        selectedContainerColor = palette.primaryFill,
+                        unselectedContentColor = palette.onSurfaceVariant,
+                        selectedContentColor = palette.onPrimaryFill,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
 
         // Biometric Unlock Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 12.dp
-        ) {
-            SettingsSwitchRow(
-                title = "Biometric Unlock",
-                subtitle = "Use Android BiometricPrompt for seamless authentication without entering PIN",
-                checked = biometricUnlockEnabled,
-                onCheckedChange = onToggleBiometricUnlock,
-                palette = palette
-            )
-
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = palette.surfaceLow,
-                modifier = Modifier.fillMaxWidth()
+        if (showBiometrics || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 12.dp
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                SettingsSwitchRow(
+                    title = "Biometric Unlock",
+                    subtitle = "Use Android BiometricPrompt for seamless authentication without entering PIN",
+                    checked = biometricUnlockEnabled,
+                    onCheckedChange = onToggleBiometricUnlock,
+                    palette = palette
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.surfaceLow,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Fingerprint,
-                        contentDescription = null,
-                        tint = palette.amberDeep,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "Supports fingerprint sensors, Class 3 biometric face unlock, and hardware keys",
-                        fontFamily = Inter,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        color = palette.onSurfaceVariant
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Fingerprint,
+                            contentDescription = null,
+                            tint = palette.amberDeep,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Supports fingerprint sensors, Class 3 biometric face unlock, and hardware keys",
+                            fontFamily = Inter,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = palette.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
 
         // Fallback & PIN Card
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 14.dp
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onChangeMasterPin
-                    )
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        if (showMasterPin || showProtectKeys || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 14.dp
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
+                if (showMasterPin || forceAll) {
+                    Row(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(palette.surfaceContainer),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onChangeMasterPin
+                            )
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.surfaceContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Pin,
+                                    contentDescription = null,
+                                    tint = palette.primaryText,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Change 6-digit Master PIN",
+                                    fontFamily = PlusJakartaSans,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = palette.onSurface
+                                )
+                                Text(
+                                    text = if (hasMasterPin) {
+                                        "Master PIN configured \u2022 Fallback when biometrics are unavailable"
+                                    } else {
+                                        "Fallback when biometrics are unavailable"
+                                    },
+                                    fontFamily = Inter,
+                                    fontSize = 12.sp,
+                                    color = palette.onSurfaceVariant
+                                )
+                            }
+                        }
                         Icon(
-                            imageVector = Icons.Rounded.Pin,
+                            imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
-                            tint = palette.primaryText,
+                            tint = palette.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Change 6-digit Master PIN",
-                            fontFamily = PlusJakartaSans,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = palette.onSurface
-                        )
-                        Text(
-                            text = if (hasMasterPin) {
-                                "Master PIN configured \u2022 Fallback when biometrics are unavailable"
-                            } else {
-                                "Fallback when biometrics are unavailable"
-                            },
-                            fontFamily = Inter,
-                            fontSize = 12.sp,
-                            color = palette.onSurfaceVariant
-                        )
-                    }
                 }
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    tint = palette.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
+
+                if ((showMasterPin || forceAll) && (showProtectKeys || forceAll)) {
+                    SettingsDivider(palette = palette)
+                }
+
+                if (showProtectKeys || forceAll) {
+                    SettingsSwitchRow(
+                        title = "Protect API Keys with Biometrics",
+                        subtitle = "Require authentication to reveal or copy full provider secrets",
+                        checked = protectApiKeysWithBiometrics,
+                        onCheckedChange = onToggleProtectApiKeys,
+                        palette = palette
+                    )
+                }
             }
-
-            SettingsDivider(palette = palette)
-
-            SettingsSwitchRow(
-                title = "Protect API Keys with Biometrics",
-                subtitle = "Require authentication to reveal or copy full provider secrets",
-                checked = protectApiKeysWithBiometrics,
-                onCheckedChange = onToggleProtectApiKeys,
-                palette = palette
-            )
         }
     }
 }
@@ -311,8 +339,13 @@ fun HapticsFeedbackSection(
     onSelectHapticStrength: (Int) -> Unit,
     onToggleTypingHaptics: (Boolean) -> Unit,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
+    val showStrength = searchQuery.isEmpty() || SettingControlCard.HAPTICS_TOGGLE_STRENGTH.matches(searchQuery)
+    val showTyping = searchQuery.isEmpty() || SettingControlCard.HAPTICS_TYPING.matches(searchQuery)
+    val forceAll = !showStrength && !showTyping
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -323,74 +356,83 @@ fun HapticsFeedbackSection(
             palette = palette
         )
 
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 16.dp
-        ) {
-            SettingsSwitchRow(
-                title = "Haptic feedback",
-                subtitle = "Crisp taps for sends, choices and results",
-                checked = hapticFeedbackEnabled,
-                onCheckedChange = onToggleHapticFeedback,
-                palette = palette
-            )
+        if (showStrength || showTyping || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 16.dp
+            ) {
+                if (showStrength || forceAll) {
+                    SettingsSwitchRow(
+                        title = "Haptic feedback",
+                        subtitle = "Crisp taps for sends, choices and results",
+                        checked = hapticFeedbackEnabled,
+                        onCheckedChange = onToggleHapticFeedback,
+                        palette = palette
+                    )
 
-            SettingsDivider(palette = palette)
+                    SettingsDivider(palette = palette)
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Strength",
-                    fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = palette.onSurface
-                )
-                ExpressiveConnectedButtonGroup(
-                    items = listOf(
-                        ConnectedButtonItem(
-                            id = "0",
-                            label = "Light",
-                            isSelected = hapticStrength == 0,
-                            onClick = { onSelectHapticStrength(0) }
-                        ),
-                        ConnectedButtonItem(
-                            id = "1",
-                            label = "Normal",
-                            isSelected = hapticStrength == 1,
-                            onClick = { onSelectHapticStrength(1) }
-                        ),
-                        ConnectedButtonItem(
-                            id = "2",
-                            label = "Firm",
-                            isSelected = hapticStrength == 2,
-                            onClick = { onSelectHapticStrength(2) }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Strength",
+                            fontFamily = PlusJakartaSans,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = palette.onSurface
                         )
-                    ),
-                    showCheckOnSelected = true,
-                    itemHeight = 42.dp,
-                    outerCorner = 21.dp,
-                    innerCorner = 6.dp,
-                    pressedCorner = 12.dp,
-                    unselectedContainerColor = palette.surfaceContainer,
-                    selectedContainerColor = palette.primaryFill,
-                    unselectedContentColor = palette.onSurfaceVariant,
-                    selectedContentColor = palette.onPrimaryFill,
-                    modifier = Modifier.fillMaxWidth()
-                )
+
+                        ExpressiveConnectedButtonGroup(
+                            items = listOf(
+                                ConnectedButtonItem(
+                                    id = "0",
+                                    label = "Light",
+                                    isSelected = hapticStrength == 0,
+                                    onClick = { onSelectHapticStrength(0) }
+                                ),
+                                ConnectedButtonItem(
+                                    id = "1",
+                                    label = "Normal",
+                                    isSelected = hapticStrength == 1,
+                                    onClick = { onSelectHapticStrength(1) }
+                                ),
+                                ConnectedButtonItem(
+                                    id = "2",
+                                    label = "Firm",
+                                    isSelected = hapticStrength == 2,
+                                    onClick = { onSelectHapticStrength(2) }
+                                )
+                            ),
+                            showCheckOnSelected = true,
+                            itemHeight = 42.dp,
+                            outerCorner = 21.dp,
+                            innerCorner = 6.dp,
+                            pressedCorner = 12.dp,
+                            unselectedContainerColor = palette.surfaceContainer,
+                            selectedContainerColor = palette.primaryFill,
+                            unselectedContentColor = palette.onSurfaceVariant,
+                            selectedContentColor = palette.onPrimaryFill,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+
+                if ((showStrength || forceAll) && (showTyping || forceAll)) {
+                    SettingsDivider(palette = palette)
+                }
+
+                if (showTyping || forceAll) {
+                    SettingsSwitchRow(
+                        title = "Typing haptics",
+                        subtitle = "A faint tick while an answer streams in",
+                        checked = typingHapticsEnabled,
+                        onCheckedChange = onToggleTypingHaptics,
+                        palette = palette
+                    )
+                }
             }
-
-            SettingsDivider(palette = palette)
-
-            SettingsSwitchRow(
-                title = "Typing haptics",
-                subtitle = "A faint tick while an answer streams in",
-                checked = typingHapticsEnabled,
-                onCheckedChange = onToggleTypingHaptics,
-                palette = palette
-            )
         }
     }
 }
@@ -407,8 +449,14 @@ fun DataPrivacySection(
     onPruneCache: () -> Unit,
     onRequestDeleteAllChats: () -> Unit,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
+    val showExport = searchQuery.isEmpty() || SettingControlCard.DATA_EXPORT_CHATS.matches(searchQuery)
+    val showStorage = searchQuery.isEmpty() || SettingControlCard.DATA_DATABASE_STORAGE.matches(searchQuery)
+    val showDelete = searchQuery.isEmpty() || SettingControlCard.DATA_DELETE_ALL.matches(searchQuery)
+    val forceAll = !showExport && !showStorage && !showDelete
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -419,149 +467,161 @@ fun DataPrivacySection(
             palette = palette
         )
 
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 16.dp
-        ) {
-            // Export all chats
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+        if (showExport || showStorage || showDelete || forceAll) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 16.dp
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Export all chats",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = palette.onSurface
-                    )
-                    Text(
-                        text = "One Markdown file you can keep or share",
-                        fontFamily = Inter,
-                        fontSize = 13.sp,
-                        color = palette.onSurfaceVariant
-                    )
-                }
-
-                Surface(
-                    onClick = onExportAllChats,
-                    shape = CircleShape,
-                    color = palette.surfaceContainer
-                ) {
+                // Export all chats
+                if (showExport || forceAll) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = null,
-                            tint = palette.primaryText,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Text(
-                            text = "Export",
-                            fontFamily = PlusJakartaSans,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            color = palette.primaryText
-                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Export all chats",
+                                fontFamily = PlusJakartaSans,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = palette.onSurface
+                            )
+                            Text(
+                                text = "One Markdown file you can keep or share",
+                                fontFamily = Inter,
+                                fontSize = 13.sp,
+                                color = palette.onSurfaceVariant
+                            )
+                        }
+
+                        Surface(
+                            onClick = onExportAllChats,
+                            shape = CircleShape,
+                            color = palette.surfaceContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = null,
+                                    tint = palette.primaryText,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = "Export",
+                                    fontFamily = PlusJakartaSans,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = palette.primaryText
+                                )
+                            }
+                        }
                     }
                 }
-            }
 
-            SettingsDivider(palette = palette)
-
-            // Device database storage
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Device database storage",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = palette.onSurface
-                    )
-                    Text(
-                        text = "$conversationCount conversations \u2022 $storageSizeLabel",
-                        fontFamily = JetBrainsMono,
-                        fontSize = 12.sp,
-                        color = palette.onSurfaceVariant
-                    )
+                if ((showExport || forceAll) && (showStorage || showDelete || forceAll)) {
+                    SettingsDivider(palette = palette)
                 }
 
-                Surface(
-                    onClick = onPruneCache,
-                    shape = CircleShape,
-                    color = palette.surfaceContainer
-                ) {
-                    Text(
-                        text = "Prune Cache",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                        color = palette.onSurface,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
-            }
-
-            SettingsDivider(palette = palette)
-
-            // Delete all chats (Destructive)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Delete all chats",
-                        fontFamily = PlusJakartaSans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = palette.error
-                    )
-                    Text(
-                        text = "Removes every conversation and attachment from this device",
-                        fontFamily = Inter,
-                        fontSize = 13.sp,
-                        color = palette.onSurfaceVariant
-                    )
-                }
-
-                Surface(
-                    onClick = onRequestDeleteAllChats,
-                    shape = CircleShape,
-                    color = palette.errorContainer
-                ) {
+                // Device database storage
+                if (showStorage || forceAll) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Delete,
-                            contentDescription = null,
-                            tint = palette.onErrorContainer,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Text(
-                            text = "Delete all",
-                            fontFamily = PlusJakartaSans,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            color = palette.onErrorContainer
-                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Device database storage",
+                                fontFamily = PlusJakartaSans,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = palette.onSurface
+                            )
+                            Text(
+                                text = "$conversationCount conversations \u2022 $storageSizeLabel",
+                                fontFamily = JetBrainsMono,
+                                fontSize = 12.sp,
+                                color = palette.onSurfaceVariant
+                            )
+                        }
+
+                        Surface(
+                            onClick = onPruneCache,
+                            shape = CircleShape,
+                            color = palette.surfaceContainer
+                        ) {
+                            Text(
+                                text = "Prune Cache",
+                                fontFamily = PlusJakartaSans,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = palette.onSurface,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+
+                if ((showStorage || forceAll) && (showDelete || forceAll)) {
+                    SettingsDivider(palette = palette)
+                }
+
+                // Delete all chats (Destructive)
+                if (showDelete || forceAll) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Delete all chats",
+                                fontFamily = PlusJakartaSans,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = palette.error
+                            )
+                            Text(
+                                text = "Removes every conversation and attachment from this device",
+                                fontFamily = Inter,
+                                fontSize = 13.sp,
+                                color = palette.onSurfaceVariant
+                            )
+                        }
+
+                        Surface(
+                            onClick = onRequestDeleteAllChats,
+                            shape = CircleShape,
+                            color = palette.errorContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Delete,
+                                    contentDescription = null,
+                                    tint = palette.onErrorContainer,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = "Delete all",
+                                    fontFamily = PlusJakartaSans,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = palette.onErrorContainer
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -577,8 +637,11 @@ fun DataPrivacySection(
 fun AboutRelaySection(
     versionName: String,
     palette: SettingsPalette,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
+    val showInfo = searchQuery.isEmpty() || SettingControlCard.ABOUT_RELAY_INFO.matches(searchQuery)
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -589,15 +652,16 @@ fun AboutRelaySection(
             palette = palette
         )
 
-        SettingsSurfaceCard(
-            palette = palette,
-            cornerRadius = 28.dp,
-            elevation = 2.dp,
-            contentPadding = 20.dp,
-            verticalSpacing = 16.dp
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+        if (showInfo) {
+            SettingsSurfaceCard(
+                palette = palette,
+                cornerRadius = 28.dp,
+                elevation = 2.dp,
+                contentPadding = 20.dp,
+                verticalSpacing = 16.dp
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Box(
@@ -681,6 +745,7 @@ fun AboutRelaySection(
             }
         }
     }
+}
 }
 
 @Composable

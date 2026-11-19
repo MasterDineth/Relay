@@ -4,11 +4,11 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -50,6 +50,7 @@ import app.relay.chat.ui.composer.rememberAttachmentLaunchers
 import app.relay.chat.ui.drawer.NavigationDrawerContent
 import app.relay.chat.ui.model.ModelSelectionSheet
 import app.relay.chat.ui.onboarding.OnboardingScreen
+import app.relay.chat.ui.security.AppLockOverlay
 import app.relay.chat.ui.settings.SettingsScreen
 import app.relay.chat.ui.theme.Espresso900
 import app.relay.chat.ui.theme.Espresso950
@@ -63,14 +64,44 @@ enum class AppNavScreen {
     SETTINGS
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val chatViewModel: ChatViewModel by viewModels()
+    private var backgroundTimestamp: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        RelaySplash.installSystemSplash(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (RelayApp.get(this).secure.isAppLockEnabled) {
+            chatViewModel.setAppLocked(true)
+        }
         setContent {
-            RelayAppRoot(viewModel = chatViewModel)
+            RelaySplashHost {
+                RelayAppRoot(viewModel = chatViewModel)
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        backgroundTimestamp = System.currentTimeMillis()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val app = RelayApp.get(this)
+        if (app.secure.isAppLockEnabled) {
+            val elapsed = System.currentTimeMillis() - backgroundTimestamp
+            val timeoutMs = when (app.secure.lockTimeout) {
+                "IMMEDIATE" -> 0L
+                "1M" -> 60_000L
+                "5M" -> 300_000L
+                "15M" -> 900_000L
+                else -> 0L
+            }
+            if (backgroundTimestamp > 0L && elapsed >= timeoutMs) {
+                chatViewModel.setAppLocked(true)
+            }
         }
     }
 }
@@ -106,6 +137,16 @@ fun RelayAppRoot(
     }
 
     RelayTheme(darkTheme = isDarkTheme, accentId = accentPref) {
+        val isAppLocked by viewModel.isAppLocked.collectAsStateWithLifecycle()
+        if (isAppLocked) {
+            AppLockOverlay(
+                isBiometricEnabled = app.secure.isBiometricUnlockEnabled,
+                onVerifyPin = { pin -> app.secure.verifyMasterPin(pin) },
+                onUnlockSuccess = { viewModel.setAppLocked(false) }
+            )
+            return@RelayTheme
+        }
+
         var isOnboarded by remember { mutableStateOf(!app.secure.key.isNullOrBlank()) }
         var currentScreen by remember { mutableStateOf(AppNavScreen.CHAT) }
         var previewDialogData by remember { mutableStateOf<Pair<String, String>?>(null) }

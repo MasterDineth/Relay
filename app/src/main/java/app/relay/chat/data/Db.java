@@ -8,9 +8,10 @@ import android.database.sqlite.SQLiteOpenHelper;
 final class Db extends SQLiteOpenHelper {
     static final String CHATS = "chats";
     static final String MSGS = "msgs";
+    static final String USAGE_LOGS = "usage_logs";
 
     Db(Context c) {
-        super(c, "relay.db", null, 1);
+        super(c, "relay.db", null, 2);
     }
 
     @Override
@@ -26,11 +27,28 @@ final class Db extends SQLiteOpenHelper {
                 + "prompt_tokens INTEGER NOT NULL DEFAULT 0, completion_tokens INTEGER NOT NULL DEFAULT 0, "
                 + "cost REAL NOT NULL DEFAULT 0, duration_ms INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE INDEX idx_msgs_chat ON " + MSGS + " (chat_id, id)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + USAGE_LOGS + " (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "timestamp INTEGER NOT NULL, model_id TEXT NOT NULL DEFAULT '', model_name TEXT NOT NULL DEFAULT '', "
+                + "is_free INTEGER NOT NULL DEFAULT 1, input_tokens INTEGER NOT NULL DEFAULT 0, "
+                + "output_tokens INTEGER NOT NULL DEFAULT 0, reasoning_tokens INTEGER NOT NULL DEFAULT 0, "
+                + "cost_usd REAL NOT NULL DEFAULT 0.0)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_usage_time ON " + USAGE_LOGS + " (timestamp)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // version 1 only
+        if (oldVersion < 2) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS " + USAGE_LOGS + " (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "timestamp INTEGER NOT NULL, model_id TEXT NOT NULL DEFAULT '', model_name TEXT NOT NULL DEFAULT '', "
+                    + "is_free INTEGER NOT NULL DEFAULT 1, input_tokens INTEGER NOT NULL DEFAULT 0, "
+                    + "output_tokens INTEGER NOT NULL DEFAULT 0, reasoning_tokens INTEGER NOT NULL DEFAULT 0, "
+                    + "cost_usd REAL NOT NULL DEFAULT 0.0)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_usage_time ON " + USAGE_LOGS + " (timestamp)");
+        }
+    }
+
+    public void vacuum() {
+        getWritableDatabase().execSQL("VACUUM");
     }
 
     @Override

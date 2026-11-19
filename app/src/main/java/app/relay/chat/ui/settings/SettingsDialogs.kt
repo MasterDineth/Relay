@@ -47,6 +47,7 @@ import app.relay.chat.ui.theme.warmShadow
 
 @Composable
 fun SystemSpecsDialog(
+    uiState: SettingsUiState? = null,
     onDismiss: () -> Unit,
     palette: SettingsPalette
 ) {
@@ -123,21 +124,31 @@ fun SystemSpecsDialog(
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         SpecBulletRow(
-                            label = "Palette",
-                            detail = "Warm cream canvas (#FDFBF7 to #F5EFEB) with espresso (#3E2723) controls and dark roast tokens.",
+                            label = "Direct Routing & Encryption",
+                            detail = "Zero intermediary proxies. Encrypted keys stream direct HTTPS/SSE traffic to OpenRouter, Anthropic, and OpenAI.",
                             palette = palette
                         )
                         SpecBulletRow(
-                            label = "Direct Routing",
-                            detail = "Hardware-encrypted keys talk straight from your phone to openrouter.ai with no relay backend.",
+                            label = "Hardware Keystore Mode",
+                            detail = uiState?.hardwareKeystoreDescription
+                                ?: "Keys & tokens encrypted via Android Keystore StrongBox / TEE Enclave",
                             palette = palette
                         )
                         SpecBulletRow(
-                            label = "Surface Hierarchy",
-                            detail = "Zero-stroke tonal elevation with soft espresso-tinted ambient and spot shadows.",
+                            label = "Local Database Footprint",
+                            detail = if (uiState != null) {
+                                "${uiState.conversationCount} conversations \u2022 ${uiState.storageSizeLabel}"
+                            } else {
+                                "SQLite relay.db on-device encrypted storage"
+                            },
+                            palette = palette
+                        )
+                        SpecBulletRow(
+                            label = "Design & Surface System",
+                            detail = "Warm cream canvas (#FDFBF7 to #F5EFEB) with espresso (#3E2723) controls and tonal elevation.",
                             palette = palette
                         )
                     }
@@ -167,6 +178,271 @@ fun SystemSpecsDialog(
             }
         }
     }
+}
+
+@Composable
+fun ProfileEditDialog(
+    initialName: String,
+    initialEmail: String,
+    onDismiss: () -> Unit,
+    onSave: (name: String, email: String) -> Unit,
+    palette: SettingsPalette
+) {
+    var nameInput by remember { mutableStateOf(initialName) }
+    var emailInput by remember { mutableStateOf(initialEmail) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.surfaceLowest,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Edit Profile",
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = palette.onSurface
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Customize your local display name and email or handle across Relay.",
+                    fontFamily = Inter,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = palette.onSurfaceVariant
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Display Name",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = palette.onSurface
+                    )
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        singleLine = true,
+                        placeholder = {
+                            Text(
+                                text = "Relay User",
+                                fontFamily = PlusJakartaSans,
+                                fontSize = 14.sp,
+                                color = palette.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                        },
+                        textStyle = TextStyle(
+                            fontFamily = PlusJakartaSans,
+                            fontSize = 14.sp,
+                            color = palette.onSurface
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = palette.surfaceContainer,
+                            unfocusedContainerColor = palette.surfaceLow,
+                            focusedBorderColor = palette.primaryFill,
+                            unfocusedBorderColor = palette.surfaceContainerHighest,
+                            cursorColor = palette.primaryText
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Email or Handle",
+                        fontFamily = PlusJakartaSans,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = palette.onSurface
+                    )
+                    OutlinedTextField(
+                        value = emailInput,
+                        onValueChange = { emailInput = it },
+                        singleLine = true,
+                        placeholder = {
+                            Text(
+                                text = "user@relay.chat (optional)",
+                                fontFamily = Inter,
+                                fontSize = 14.sp,
+                                color = palette.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                        },
+                        textStyle = TextStyle(
+                            fontFamily = Inter,
+                            fontSize = 14.sp,
+                            color = palette.onSurface
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = palette.surfaceContainer,
+                            unfocusedContainerColor = palette.surfaceLow,
+                            focusedBorderColor = palette.primaryFill,
+                            unfocusedBorderColor = palette.surfaceContainerHighest,
+                            cursorColor = palette.primaryText
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Surface(
+                onClick = {
+                    onSave(nameInput.trim().ifBlank { "Relay User" }, emailInput.trim())
+                    onDismiss()
+                },
+                shape = CircleShape,
+                color = palette.primaryFill
+            ) {
+                Text(
+                    text = "Save Profile",
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = palette.onPrimaryFill,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Cancel",
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.onSurfaceVariant
+                )
+            }
+        }
+    )
+}
+
+@Composable
+fun PinVerificationDialog(
+    onDismiss: () -> Unit,
+    onVerifyPin: (String) -> Boolean,
+    onSuccess: () -> Unit,
+    palette: SettingsPalette,
+    title: String = "Verify Master PIN",
+    description: String = "Enter your 6-digit Master PIN to continue."
+) {
+    var pin by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.surfaceLowest,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = title,
+                fontFamily = PlusJakartaSans,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = palette.onSurface
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = description,
+                    fontFamily = Inter,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    color = palette.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = pin,
+                    onValueChange = { input ->
+                        val digits = input.filter { it.isDigit() }.take(6)
+                        pin = digits
+                        errorText = null
+                        if (digits.length == 6) {
+                            if (onVerifyPin(digits)) {
+                                onSuccess()
+                                onDismiss()
+                            } else {
+                                errorText = "Incorrect Master PIN."
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    placeholder = {
+                        Text(
+                            text = "000000",
+                            fontFamily = JetBrainsMono,
+                            fontSize = 15.sp,
+                            color = palette.onSurfaceVariant.copy(alpha = 0.5f)
+                        )
+                    },
+                    textStyle = TextStyle(
+                        fontFamily = JetBrainsMono,
+                        fontSize = 16.sp,
+                        letterSpacing = 4.sp,
+                        color = palette.onSurface
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = palette.surfaceContainer,
+                        unfocusedContainerColor = palette.surfaceLow,
+                        focusedBorderColor = palette.primaryFill,
+                        unfocusedBorderColor = palette.surfaceContainerHighest,
+                        cursorColor = palette.primaryText
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (errorText != null) {
+                    Text(
+                        text = errorText.orEmpty(),
+                        fontFamily = Inter,
+                        fontSize = 12.sp,
+                        color = palette.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Surface(
+                onClick = {
+                    if (pin.length != 6) {
+                        errorText = "Enter full 6-digit PIN"
+                    } else if (onVerifyPin(pin)) {
+                        onSuccess()
+                        onDismiss()
+                    } else {
+                        errorText = "Incorrect Master PIN"
+                    }
+                },
+                shape = CircleShape,
+                color = palette.primaryFill
+            ) {
+                Text(
+                    text = "Verify",
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = palette.onPrimaryFill,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Cancel",
+                    fontFamily = PlusJakartaSans,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.onSurfaceVariant
+                )
+            }
+        }
+    )
 }
 
 @Composable

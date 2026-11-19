@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Verified
@@ -57,7 +58,8 @@ fun ProfileQuotaCard(
     modifier: Modifier = Modifier,
     dailyFreeLimit: Int = 20,
     isKeyConfigured: Boolean = true,
-    badgeText: String = if (isKeyConfigured) "PRO" else "FREE"
+    badgeText: String = if (isKeyConfigured) "PRO" else "FREE",
+    onEditProfile: () -> Unit = {}
 ) {
     SettingsSurfaceCard(
         palette = palette,
@@ -65,7 +67,7 @@ fun ProfileQuotaCard(
         elevation = 2.dp,
         contentPadding = 20.dp,
         verticalSpacing = 0.dp,
-        modifier = modifier
+        modifier = modifier.clickable(onClick = onEditProfile)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -128,6 +130,12 @@ fun ProfileQuotaCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = "Edit Profile",
+                        tint = palette.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(14.dp)
                     )
                     Surface(
                         shape = CircleShape,
