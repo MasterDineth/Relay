@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,12 +86,18 @@ fun ExpressiveConnectedButtonGroup(
     pressedCorner: Dp = 14.dp,
     fontSize: TextUnit = if (layout == ConnectedButtonLayout.VERTICAL) 12.sp else 13.sp,
     showCheckOnSelected: Boolean = false,
-    unselectedContainerColor: Color = SurfaceLowest,
-    pressedContainerColor: Color = SecondaryContainer,
-    selectedContainerColor: Color = Espresso900,
-    unselectedContentColor: Color = Espresso800,
-    selectedContentColor: Color = Color.White
+    unselectedContainerColor: Color = Color.Unspecified,
+    pressedContainerColor: Color = Color.Unspecified,
+    selectedContainerColor: Color = Color.Unspecified,
+    unselectedContentColor: Color = Color.Unspecified,
+    selectedContentColor: Color = Color.Unspecified
 ) {
+    val effectiveUnselectedContainer = if (unselectedContainerColor != Color.Unspecified) unselectedContainerColor else MaterialTheme.colorScheme.surfaceContainerLowest
+    val effectivePressedContainer = if (pressedContainerColor != Color.Unspecified) pressedContainerColor else MaterialTheme.colorScheme.secondaryContainer
+    val effectiveSelectedContainer = if (selectedContainerColor != Color.Unspecified) selectedContainerColor else MaterialTheme.colorScheme.primary
+    val effectiveUnselectedContent = if (unselectedContentColor != Color.Unspecified) unselectedContentColor else MaterialTheme.colorScheme.onSurface
+    val effectiveSelectedContent = if (selectedContentColor != Color.Unspecified) selectedContentColor else MaterialTheme.colorScheme.onPrimary
+
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -145,10 +152,10 @@ fun ExpressiveConnectedButtonGroup(
 
             val containerColor by animateColorAsState(
                 targetValue = when {
-                    item.isSelected -> selectedContainerColor
-                    !item.enabled -> unselectedContainerColor.copy(alpha = 0.55f)
-                    isPressed -> pressedContainerColor
-                    else -> unselectedContainerColor
+                    item.isSelected -> effectiveSelectedContainer
+                    !item.enabled -> effectiveUnselectedContainer.copy(alpha = 0.55f)
+                    isPressed -> effectivePressedContainer
+                    else -> effectiveUnselectedContainer
                 },
                 animationSpec = tween(durationMillis = 160),
                 label = "ConnectedBtnBg_${item.id}"
@@ -156,10 +163,10 @@ fun ExpressiveConnectedButtonGroup(
 
             val contentColor by animateColorAsState(
                 targetValue = when {
-                    item.isSelected -> selectedContentColor
-                    !item.enabled -> unselectedContentColor.copy(alpha = 0.38f)
-                    isPressed -> OnSecondaryContainer
-                    else -> unselectedContentColor
+                    item.isSelected -> effectiveSelectedContent
+                    !item.enabled -> effectiveUnselectedContent.copy(alpha = 0.38f)
+                    isPressed -> MaterialTheme.colorScheme.onSecondaryContainer
+                    else -> effectiveUnselectedContent
                 },
                 animationSpec = tween(durationMillis = 160),
                 label = "ConnectedBtnFg_${item.id}"

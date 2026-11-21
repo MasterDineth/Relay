@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,7 +96,9 @@ fun TopChatBar(
         label = "ModelChevronRotation"
     )
 
-    val glassTint = SoftGlassTint.copy(alpha = 0.74f)
+    val isDark = (0.299f * MaterialTheme.colorScheme.background.red + 0.587f * MaterialTheme.colorScheme.background.green + 0.114f * MaterialTheme.colorScheme.background.blue) < 0.5f
+    val glassTint = if (isDark) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.82f) else SoftGlassTint.copy(alpha = 0.74f)
+    val glassFallback = if (isDark) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f) else SoftGlassTint.copy(alpha = 0.94f)
     val statusBarsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().coerceAtLeast(0.dp)
     // Lower edge of the 44.dp header buttons (statusBarsTop + 8.dp top padding + 44.dp button height + 2.dp)
     val gradualBlurHeight = statusBarsTop + 54.dp
@@ -113,11 +116,11 @@ fun TopChatBar(
                         Modifier.hazeEffect(
                             state = hazeState,
                             style = HazeStyle(
-                                backgroundColor = Espresso50,
-                                tint = HazeTint(Espresso50.copy(alpha = 0.34f)),
+                                backgroundColor = MaterialTheme.colorScheme.background,
+                                tint = HazeTint(MaterialTheme.colorScheme.background.copy(alpha = 0.34f)),
                                 blurRadius = 18.dp,
                                 noiseFactor = 0.02f,
-                                fallbackTint = HazeTint(Espresso50.copy(alpha = 0.78f))
+                                fallbackTint = HazeTint(MaterialTheme.colorScheme.background.copy(alpha = 0.78f))
                             )
                         ) {
                             progressive = HazeProgressive.verticalGradient(
@@ -130,7 +133,7 @@ fun TopChatBar(
                         Modifier.background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    Espresso50.copy(alpha = 0.85f),
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
                                     Color.Transparent
                                 )
                             )
@@ -165,6 +168,8 @@ fun TopChatBar(
                         hazeState = hazeState,
                         shape = CircleShape,
                         tint = glassTint,
+                        fallbackColor = glassFallback,
+                        backgroundColor = MaterialTheme.colorScheme.background,
                         blurRadius = 26.dp
                     )
             ) {
@@ -175,7 +180,7 @@ fun TopChatBar(
                     Icon(
                         imageVector = Icons.Rounded.Menu,
                         contentDescription = "Open navigation menu",
-                        tint = Espresso900,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -201,6 +206,8 @@ fun TopChatBar(
                         hazeState = hazeState,
                         shape = CircleShape,
                         tint = glassTint,
+                        fallbackColor = glassFallback,
+                        backgroundColor = MaterialTheme.colorScheme.background,
                         blurRadius = 26.dp
                     )
             ) {
@@ -214,7 +221,7 @@ fun TopChatBar(
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
-                        color = Espresso950,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -223,7 +230,7 @@ fun TopChatBar(
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Select model",
-                        tint = Espresso700,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .size(16.dp)
                             .graphicsLayer { rotationZ = chevronRotation }
@@ -249,6 +256,8 @@ fun TopChatBar(
                         hazeState = hazeState,
                         shape = CircleShape,
                         tint = glassTint,
+                        fallbackColor = glassFallback,
+                        backgroundColor = MaterialTheme.colorScheme.background,
                         blurRadius = 26.dp
                     )
             ) {
@@ -259,7 +268,7 @@ fun TopChatBar(
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = "Create new chat",
-                        tint = Espresso900,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
                 }

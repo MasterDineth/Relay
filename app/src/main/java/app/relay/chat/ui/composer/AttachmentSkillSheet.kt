@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
@@ -81,11 +82,11 @@ fun AttachmentSkillSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Espresso50,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = {
             Surface(
                 modifier = Modifier.padding(vertical = 12.dp),
-                color = Espresso200,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = CircleShape
             ) {
                 Box(modifier = Modifier.size(width = 38.dp, height = 4.dp))
@@ -159,7 +160,7 @@ fun AttachmentSkillContent(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 letterSpacing = 0.08.em,
-                color = Espresso500
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (pendingAttachmentCount > 0) {
                 Text(
@@ -167,17 +168,18 @@ fun AttachmentSkillContent(
                     fontFamily = JetBrainsMono,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    color = if (canAttachMore) Espresso500 else StatusStreaming
+                    color = if (canAttachMore) MaterialTheme.colorScheme.onSurfaceVariant else StatusStreaming
                 )
             }
         }
 
+        val onSurfaceColor = MaterialTheme.colorScheme.onSurface
         val attachmentItems = listOf(
             ConnectedButtonItem(
                 id = "camera",
                 label = "Camera",
                 icon = Icons.Rounded.PhotoCamera,
-                iconTint = Espresso800,
+                iconTint = onSurfaceColor,
                 enabled = canAttachMore,
                 onClick = onTakePhoto
             ),
@@ -185,7 +187,7 @@ fun AttachmentSkillContent(
                 id = "photos",
                 label = "Photos",
                 icon = Icons.Rounded.Image,
-                iconTint = Espresso800,
+                iconTint = onSurfaceColor,
                 enabled = canAttachMore,
                 onClick = onChoosePhotos
             ),
@@ -193,7 +195,7 @@ fun AttachmentSkillContent(
                 id = "file",
                 label = "File",
                 icon = Icons.Rounded.AttachFile,
-                iconTint = Espresso800,
+                iconTint = onSurfaceColor,
                 enabled = canAttachMore,
                 onClick = onAttachFile
             )
@@ -207,7 +209,7 @@ fun AttachmentSkillContent(
             innerCorner = 8.dp,
             pressedCorner = 16.dp,
             fontSize = 12.5.sp,
-            unselectedContainerColor = SurfaceLowest
+            unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         )
 
         val attachHint = when {
@@ -220,7 +222,7 @@ fun AttachmentSkillContent(
             text = attachHint,
             fontFamily = Inter,
             fontSize = 11.5.sp,
-            color = Espresso400,
+            color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(start = 6.dp, top = 8.dp)
         )
 
@@ -241,14 +243,14 @@ fun AttachmentSkillContent(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 letterSpacing = 0.08.em,
-                color = Espresso500
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = if (activeSkills.isEmpty()) "Up to $maxSkills" else "${activeSkills.size}/$maxSkills selected",
                 fontFamily = JetBrainsMono,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp,
-                color = if (activeSkills.size >= maxSkills) Espresso700 else Espresso400
+                color = if (activeSkills.size >= maxSkills) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
             )
         }
 
@@ -293,7 +295,7 @@ fun AttachmentSkillContent(
                 id = Skills.FILES,
                 label = "Files",
                 icon = Icons.Rounded.Folder,
-                iconTint = Espresso700,
+                iconTint = onSurfaceColor,
                 isSelected = activeSkills.contains(Skills.FILES),
                 enabled = activeSkills.contains(Skills.FILES) || canSelectMoreSkills,
                 onClick = { onToggleSkill(Skills.FILES) }
@@ -308,7 +310,7 @@ fun AttachmentSkillContent(
             innerCorner = 6.dp,
             pressedCorner = 14.dp,
             fontSize = 11.5.sp,
-            unselectedContainerColor = SurfaceLowest
+            unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         )
     }
 }

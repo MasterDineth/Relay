@@ -35,6 +35,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -277,12 +278,12 @@ private fun AssistantIdentityRow(
             fontFamily = PlusJakartaSans,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
-            color = Espresso900
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Text(
             text = "·",
-            color = Espresso400,
+            color = MaterialTheme.colorScheme.outline,
             fontSize = 12.sp
         )
 
@@ -316,7 +317,7 @@ private fun AssistantIdentityRow(
                 text = routeSubtitle,
                 fontFamily = JetBrainsMono,
                 fontSize = 11.sp,
-                color = Espresso500
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -336,7 +337,7 @@ private fun StreamingTelemetryRow(
     ) {
         Surface(
             shape = RoundedCornerShape(6.dp),
-            color = Espresso100
+            color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -353,7 +354,7 @@ private fun StreamingTelemetryRow(
                     fontFamily = JetBrainsMono,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Espresso700
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -363,13 +364,13 @@ private fun StreamingTelemetryRow(
                 text = "•",
                 fontFamily = JetBrainsMono,
                 fontSize = 11.sp,
-                color = Espresso400
+                color = MaterialTheme.colorScheme.outline
             )
             Text(
                 text = String.format(Locale.US, "%.1f tokens/s", tokensPerSec),
                 fontFamily = JetBrainsMono,
                 fontSize = 11.sp,
-                color = Espresso500
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -404,7 +405,7 @@ private fun AssistantFooterRow(
             Icon(
                 imageVector = Icons.Rounded.ContentCopy,
                 contentDescription = "Copy response",
-                tint = Espresso500,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(15.dp)
             )
         }
@@ -417,7 +418,7 @@ private fun AssistantFooterRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = "Read aloud",
-                tint = if (isSpeaking) StatusStreaming else Espresso500,
+                tint = if (isSpeaking) StatusStreaming else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -430,7 +431,7 @@ private fun AssistantFooterRow(
             Icon(
                 imageVector = Icons.Rounded.ThumbUp,
                 contentDescription = "Good response",
-                tint = if (isLiked) Color(0xFF059669) else Espresso500,
+                tint = if (isLiked) Color(0xFF059669) else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(15.dp)
             )
         }
@@ -444,7 +445,7 @@ private fun AssistantFooterRow(
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
                     contentDescription = "More options",
-                    tint = Espresso500,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -496,7 +497,7 @@ private fun AssistantFooterRow(
                 text = telemetryParts.joinToString(" · "),
                 fontFamily = JetBrainsMono,
                 fontSize = 11.sp,
-                color = Espresso400
+                color = MaterialTheme.colorScheme.outline
             )
         }
     }

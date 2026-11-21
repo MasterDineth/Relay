@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -79,7 +80,7 @@ fun MarkdownContent(
                 }
                 is Md.Rule -> {
                     HorizontalDivider(
-                        color = Espresso200,
+                        color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp,
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
@@ -111,8 +112,15 @@ private fun HeadingBlock(
         else -> Pair(15.sp, FontWeight.SemiBold)
     }
 
-    val annotated = remember(heading.runs) {
-        buildRunAnnotatedString(heading.runs, baseColor = Espresso950)
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val codeBg = MaterialTheme.colorScheme.surfaceContainer
+    val annotated = remember(heading.runs, onSurface, codeBg) {
+        buildRunAnnotatedString(
+            runs = heading.runs,
+            baseColor = onSurface,
+            codeBackground = codeBg,
+            codeColor = onSurface
+        )
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -122,7 +130,7 @@ private fun HeadingBlock(
             fontSize = fontSize,
             lineHeight = (fontSize.value + 6).sp,
             fontWeight = fontWeight,
-            color = Espresso950
+            color = onSurface
         )
         if (showCaret) {
             StreamingCaret(modifier = Modifier.height(fontSize.value.dp))
@@ -135,8 +143,15 @@ private fun ParagraphBlock(
     para: Md.Para,
     showCaret: Boolean
 ) {
-    val annotated = remember(para.runs) {
-        buildRunAnnotatedString(para.runs, baseColor = Espresso950)
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val codeBg = MaterialTheme.colorScheme.surfaceContainer
+    val annotated = remember(para.runs, onSurface, codeBg) {
+        buildRunAnnotatedString(
+            runs = para.runs,
+            baseColor = onSurface,
+            codeBackground = codeBg,
+            codeColor = onSurface
+        )
     }
 
     Row(
@@ -148,7 +163,7 @@ private fun ParagraphBlock(
             fontFamily = Inter,
             fontSize = 15.sp,
             lineHeight = 23.sp,
-            color = Espresso950,
+            color = onSurface,
             modifier = Modifier.weight(1f, fill = false)
         )
         if (showCaret) {
@@ -178,7 +193,7 @@ private fun ListBlockView(
                         fontFamily = JetBrainsMono,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Espresso700,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .width(24.dp)
                             .padding(top = 2.dp)
@@ -189,7 +204,7 @@ private fun ListBlockView(
                             .padding(top = 9.dp, end = 10.dp, start = 4.dp)
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(Espresso800)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
 
@@ -225,7 +240,7 @@ private fun QuoteBlockView(
         Box(
             modifier = Modifier
                 .width(3.5.dp)
-                .background(Espresso300, RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp))
         )
         Spacer(modifier = Modifier.width(10.dp))
         Column(
@@ -250,7 +265,9 @@ private fun QuoteBlockView(
  */
 fun buildRunAnnotatedString(
     runs: List<Md.Run>,
-    baseColor: Color = Espresso950
+    baseColor: Color = Color.Unspecified,
+    codeBackground: Color = Color.Unspecified,
+    codeColor: Color = Color.Unspecified
 ): AnnotatedString {
     return buildAnnotatedString {
         for (run in runs) {
@@ -263,6 +280,7 @@ fun buildRunAnnotatedString(
             val end = length
 
             val styles = mutableListOf<SpanStyle>()
+            if (baseColor != Color.Unspecified) styles.add(SpanStyle(color = baseColor))
             if (run.bold) styles.add(SpanStyle(fontWeight = FontWeight.Bold))
             if (run.italic) styles.add(SpanStyle(fontStyle = FontStyle.Italic))
             if (run.strike) styles.add(SpanStyle(textDecoration = TextDecoration.LineThrough))
@@ -271,8 +289,8 @@ fun buildRunAnnotatedString(
                     SpanStyle(
                         fontFamily = JetBrainsMono,
                         fontSize = 13.sp,
-                        background = Espresso100,
-                        color = Espresso900
+                        background = if (codeBackground != Color.Unspecified) codeBackground else Color(0x1F888888),
+                        color = if (codeColor != Color.Unspecified) codeColor else Color.Unspecified
                     )
                 )
             }

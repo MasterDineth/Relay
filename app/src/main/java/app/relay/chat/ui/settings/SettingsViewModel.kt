@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -58,10 +59,43 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private var toastJob: Job? = null
 
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            "bias" -> _uiState.update { it.copy(routingBias = app.prefs.bias()) }
+            "self_escalation" -> _uiState.update { it.copy(stepUpWhenNeeded = app.prefs.selfEscalation()) }
+            "allow_paid" -> _uiState.update { it.copy(allowPaidModels = app.prefs.allowPaid()) }
+            "theme" -> _uiState.update { it.copy(themeMode = app.prefs.themeMode()) }
+            "accent" -> _uiState.update { it.copy(accentOption = AccentOption.fromId(app.prefs.accent())) }
+            "user_name", "user_email" -> {
+                val name = app.prefs.userName()
+                val email = app.prefs.userEmail()
+                val orKey = app.secure.key ?: ""
+                val subtitle = if (email.isNotBlank()) email else if (orKey.isNotEmpty()) formatMaskedKey(orKey) else "Free tier \u2022 No API key"
+                _uiState.update {
+                    it.copy(
+                        userName = name,
+                        userInitials = initialsOf(name),
+                        userEmail = email,
+                        userSubtitle = subtitle
+                    )
+                }
+            }
+            "blocked" -> _uiState.update { it.copy(hiddenModelCount = app.prefs.blocked().size) }
+            "custom_instructions" -> _uiState.update { it.copy(customInstructions = app.prefs.instructions()) }
+            "show_reasoning" -> _uiState.update { it.copy(showReasoning = app.prefs.showReasoning()) }
+            "auto_skills" -> _uiState.update { it.copy(detectFileRequests = app.prefs.autoSkills()) }
+            "haptics" -> _uiState.update { it.copy(hapticFeedbackEnabled = app.prefs.haptics()) }
+            "haptic_strength" -> _uiState.update { it.copy(hapticStrength = app.prefs.hapticStrength()) }
+            "typing_haptics" -> _uiState.update { it.copy(typingHapticsEnabled = app.prefs.typingHaptics()) }
+            null -> refreshFromPrefs()
+        }
+    }
+
     init {
         app.models.addListener(this)
         app.store.addObserver(this)
         app.engine.addListener(this)
+        app.prefs.raw().registerOnSharedPreferenceChangeListener(prefsListener)
         refreshTelemetryAndStorage()
         refreshKeyInfoSilently()
     }
@@ -70,7 +104,37 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         app.models.removeListener(this)
         app.store.removeObserver(this)
         app.engine.removeListener(this)
+        app.prefs.raw().unregisterOnSharedPreferenceChangeListener(prefsListener)
         super.onCleared()
+    }
+
+    fun refreshFromPrefs() {
+        val prefs = app.prefs
+        val name = prefs.userName()
+        val email = prefs.userEmail()
+        val orKey = app.secure.key ?: ""
+        val subtitle = if (email.isNotBlank()) email else if (orKey.isNotEmpty()) formatMaskedKey(orKey) else "Free tier \u2022 No API key"
+        _uiState.update { current ->
+            current.copy(
+                routingBias = prefs.bias(),
+                stepUpWhenNeeded = prefs.selfEscalation(),
+                allowPaidModels = prefs.allowPaid(),
+                themeMode = prefs.themeMode(),
+                accentOption = AccentOption.fromId(prefs.accent()),
+                userName = name,
+                userInitials = initialsOf(name),
+                userEmail = email,
+                userSubtitle = subtitle,
+                hiddenModelCount = prefs.blocked().size,
+                customInstructions = prefs.instructions(),
+                showReasoning = prefs.showReasoning(),
+                detectFileRequests = prefs.autoSkills(),
+                hapticFeedbackEnabled = prefs.haptics(),
+                hapticStrength = prefs.hapticStrength(),
+                typingHapticsEnabled = prefs.typingHaptics(),
+                requestsToday = prefs.requestsToday()
+            )
+        }
     }
 
     override fun onModelsChanged() {

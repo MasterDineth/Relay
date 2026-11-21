@@ -215,6 +215,8 @@ fun RelayOrb(
         label = "BeadPulseAlpha"
     )
 
+    val primaryColor = MaterialTheme.colorScheme.primary
+
     Box(
         modifier = modifier.size(84.dp),
         contentAlignment = Alignment.Center
@@ -231,8 +233,8 @@ fun RelayOrb(
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            SecondaryContainer.copy(alpha = 0.8f),
-                            Espresso300.copy(alpha = 0.35f),
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
                             Color.Transparent
                         )
                     ),
@@ -248,9 +250,9 @@ fun RelayOrb(
                 .background(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            Espresso600,
-                            Espresso500,
-                            SecondaryContainer
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.secondary,
+                            MaterialTheme.colorScheme.secondaryContainer
                         ),
                         start = Offset.Zero,
                         end = Offset(200f, 200f)
@@ -264,7 +266,7 @@ fun RelayOrb(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .background(SurfaceLowest),
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
                 contentAlignment = Alignment.Center
             ) {
                 // Subtle inner ambient wash
@@ -274,8 +276,8 @@ fun RelayOrb(
                         .background(
                             brush = Brush.linearGradient(
                                 colors = listOf(
-                                    Espresso100.copy(alpha = 0.6f),
-                                    SurfaceLowest
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f),
+                                    MaterialTheme.colorScheme.surfaceContainerLowest
                                 )
                             )
                         )
@@ -294,17 +296,17 @@ fun RelayOrb(
                     val maxRadius = size.minDimension / 2f
 
                     drawCircle(
-                        color = Espresso600.copy(alpha = 0.12f),
+                        color = primaryColor.copy(alpha = 0.12f),
                         radius = maxRadius * 0.92f,
                         center = center
                     )
                     drawCircle(
-                        color = Espresso600.copy(alpha = 0.22f),
+                        color = primaryColor.copy(alpha = 0.22f),
                         radius = maxRadius * 0.58f,
                         center = center
                     )
                     drawCircle(
-                        color = Espresso900,
+                        color = primaryColor,
                         radius = maxRadius * 0.24f,
                         center = center
                     )
@@ -312,28 +314,28 @@ fun RelayOrb(
                     val tickLength = maxRadius * 0.18f
 
                     drawLine(
-                        color = Espresso600.copy(alpha = 0.7f),
+                        color = primaryColor.copy(alpha = 0.7f),
                         start = Offset(center.x, center.y - maxRadius * 0.92f),
                         end = Offset(center.x, center.y - maxRadius * 0.92f + tickLength),
                         strokeWidth = strokeWidth,
                         cap = StrokeCap.Round
                     )
                     drawLine(
-                        color = Espresso600.copy(alpha = 0.7f),
+                        color = primaryColor.copy(alpha = 0.7f),
                         start = Offset(center.x, center.y + maxRadius * 0.92f - tickLength),
                         end = Offset(center.x, center.y + maxRadius * 0.92f),
                         strokeWidth = strokeWidth,
                         cap = StrokeCap.Round
                     )
                     drawLine(
-                        color = Espresso600.copy(alpha = 0.7f),
+                        color = primaryColor.copy(alpha = 0.7f),
                         start = Offset(center.x - maxRadius * 0.92f, center.y),
                         end = Offset(center.x - maxRadius * 0.92f + tickLength, center.y),
                         strokeWidth = strokeWidth,
                         cap = StrokeCap.Round
                     )
                     drawLine(
-                        color = Espresso600.copy(alpha = 0.7f),
+                        color = primaryColor.copy(alpha = 0.7f),
                         start = Offset(center.x + maxRadius * 0.92f - tickLength, center.y),
                         end = Offset(center.x + maxRadius * 0.92f, center.y),
                         strokeWidth = strokeWidth,
@@ -359,27 +361,27 @@ fun RelayOrb(
                         scaleY = beadPulseScale
                         alpha = beadPulseAlpha
                     }
-                    .background(SecondaryContainer, shape = CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape)
             )
 
             Box(
                 modifier = Modifier
                     .size(15.dp)
                     .clip(CircleShape)
-                    .background(SurfaceLowest),
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
                         .size(12.dp)
                         .clip(CircleShape)
-                        .background(Espresso900),
+                        .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = SecondaryContainer,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(7.dp)
                     )
                 }
@@ -427,7 +429,7 @@ fun GreetingHeader(
             fontWeight = FontWeight.Normal,
             fontSize = 14.5.sp,
             lineHeight = 21.sp,
-            color = Espresso700,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 480.dp)
         )
@@ -448,8 +450,8 @@ fun StarterCard(
         onClick = onClick,
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = SurfaceLowest,
-            contentColor = Espresso950
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
@@ -488,7 +490,7 @@ fun StarterCard(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
                     lineHeight = 18.sp,
-                    color = Espresso950,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -499,7 +501,7 @@ fun StarterCard(
                     fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Espresso700,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -508,7 +510,7 @@ fun StarterCard(
             Icon(
                 imageVector = Icons.Rounded.NorthEast,
                 contentDescription = null,
-                tint = Espresso400,
+                tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -589,7 +591,7 @@ fun SkillChip(
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = Espresso100,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = null,
         shadowElevation = 0.dp,
         modifier = modifier
@@ -602,7 +604,7 @@ fun SkillChip(
             Icon(
                 imageVector = chip.icon,
                 contentDescription = null,
-                tint = chip.iconTint,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -611,7 +613,7 @@ fun SkillChip(
                 fontFamily = PlusJakartaSans,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
-                color = Espresso900
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

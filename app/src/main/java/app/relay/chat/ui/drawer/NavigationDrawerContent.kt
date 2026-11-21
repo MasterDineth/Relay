@@ -39,6 +39,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -107,8 +108,8 @@ fun NavigationDrawerContent(
     var renameText by remember { mutableStateOf("") }
 
     ModalDrawerSheet(
-        drawerContainerColor = Espresso50,
-        drawerContentColor = Espresso950,
+        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        drawerContentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
             .fillMaxHeight()
             .width(320.dp)
@@ -135,7 +136,7 @@ fun NavigationDrawerContent(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Espresso900),
+                            .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -143,7 +144,7 @@ fun NavigationDrawerContent(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
 
@@ -152,14 +153,14 @@ fun NavigationDrawerContent(
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
-                        color = Espresso950
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 Surface(
                     onClick = onCloseDrawer,
                     shape = CircleShape,
-                    color = Espresso100,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     border = null,
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -170,7 +171,7 @@ fun NavigationDrawerContent(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close navigation drawer",
-                            tint = Espresso900,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -184,7 +185,7 @@ fun NavigationDrawerContent(
                     onCloseDrawer()
                 },
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -204,7 +205,10 @@ fun NavigationDrawerContent(
                             .clip(CircleShape)
                             .background(
                                 brush = Brush.linearGradient(
-                                    colors = listOf(Espresso700, StatusStreaming)
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.primary,
+                                        MaterialTheme.colorScheme.tertiary
+                                    )
                                 )
                             ),
                         contentAlignment = Alignment.Center
@@ -214,7 +218,7 @@ fun NavigationDrawerContent(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
 
@@ -228,7 +232,7 @@ fun NavigationDrawerContent(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = Espresso950,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -248,7 +252,7 @@ fun NavigationDrawerContent(
                                 text = subtitleText,
                                 fontFamily = Inter,
                                 fontSize = 11.sp,
-                                color = Espresso500,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -256,14 +260,14 @@ fun NavigationDrawerContent(
                             if (chatState.hasApiKey) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = Color(0xFFFEF3C7)
+                                    color = MaterialTheme.colorScheme.secondaryContainer
                                 ) {
                                     Text(
                                         text = "PRO",
                                         fontFamily = PlusJakartaSans,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 9.5.sp,
-                                        color = Color(0xFF78350F),
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                     )
                                 }
@@ -274,7 +278,7 @@ fun NavigationDrawerContent(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = "Account Settings",
-                        tint = Espresso400,
+                        tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -290,7 +294,7 @@ fun NavigationDrawerContent(
                         onCloseDrawer()
                     },
                     shape = CircleShape,
-                    color = Espresso900,
+                    color = MaterialTheme.colorScheme.primary,
                     shadowElevation = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -304,7 +308,7 @@ fun NavigationDrawerContent(
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -313,7 +317,7 @@ fun NavigationDrawerContent(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -325,7 +329,7 @@ fun NavigationDrawerContent(
             Box(modifier = Modifier.padding(horizontal = 14.dp)) {
                 Surface(
                     shape = CircleShape,
-                    color = Espresso100,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(42.dp)
@@ -339,21 +343,21 @@ fun NavigationDrawerContent(
                         Icon(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = null,
-                            tint = Espresso400,
+                            tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         BasicTextField(
                             value = chatState.searchQuery,
-                            onValueChange = onSearchQueryChange,
+                            onSearchQueryChange,
                             modifier = Modifier.weight(1f),
                             textStyle = TextStyle(
                                 fontFamily = Inter,
                                 fontSize = 13.sp,
-                                color = Espresso950
+                                color = MaterialTheme.colorScheme.onSurface
                             ),
                             singleLine = true,
-                            cursorBrush = SolidColor(Espresso500),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             decorationBox = { innerTextField ->
                                 Box(modifier = Modifier.fillMaxWidth()) {
                                     if (chatState.searchQuery.isEmpty()) {
@@ -361,7 +365,7 @@ fun NavigationDrawerContent(
                                             text = "Search chats...",
                                             fontFamily = Inter,
                                             fontSize = 13.sp,
-                                            color = Espresso400
+                                            color = MaterialTheme.colorScheme.outline
                                         )
                                     }
                                     innerTextField()
@@ -376,7 +380,7 @@ fun NavigationDrawerContent(
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = "Clear search",
-                                    tint = Espresso500,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -397,7 +401,7 @@ fun NavigationDrawerContent(
                     item {
                         Card(
                             shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -405,15 +409,15 @@ fun NavigationDrawerContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 28.dp),
+                                .fillMaxWidth()
+                                .padding(vertical = 28.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = if (chatState.searchQuery.isEmpty()) "No conversations yet" else "No matching chats",
                                     fontFamily = Inter,
                                     fontSize = 13.sp,
-                                    color = Espresso400
+                                    color = MaterialTheme.colorScheme.outline
                                 )
                             }
                         }
@@ -433,7 +437,7 @@ fun NavigationDrawerContent(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
                                     letterSpacing = 0.08.em,
-                                    color = Espresso500,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 6.dp)
                                 )
                             }
@@ -484,7 +488,7 @@ fun NavigationDrawerContent(
                 // Top segment: Quota telemetry card
                 Card(
                     shape = expressiveGroupItemShape(0, 2, outerRadius = 20.dp, innerRadius = 6.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -510,19 +514,19 @@ fun NavigationDrawerContent(
                                 fontFamily = PlusJakartaSans,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
-                                color = Espresso700
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         Surface(
                             shape = CircleShape,
-                            color = Espresso100
+                            color = MaterialTheme.colorScheme.surfaceContainer
                         ) {
                             Text(
                                 text = if (chatState.hasApiKey) "Pro Uncapped" else "Free Tier",
                                 fontFamily = JetBrainsMono,
                                 fontSize = 10.sp,
-                                color = Espresso600,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -536,7 +540,7 @@ fun NavigationDrawerContent(
                         onCloseDrawer()
                     },
                     shape = expressiveGroupItemShape(1, 2, outerRadius = 20.dp, innerRadius = 6.dp),
-                    colors = CardDefaults.cardColors(containerColor = Espresso100),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -549,7 +553,7 @@ fun NavigationDrawerContent(
                         Icon(
                             imageVector = Icons.Rounded.Settings,
                             contentDescription = null,
-                            tint = Espresso700,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -558,13 +562,13 @@ fun NavigationDrawerContent(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
-                            color = Espresso900,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Espresso500,
+                            tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -581,7 +585,8 @@ fun NavigationDrawerContent(
                 Text(
                     text = "Rename chat",
                     fontFamily = PlusJakartaSans,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
@@ -591,12 +596,12 @@ fun NavigationDrawerContent(
                     textStyle = TextStyle(
                         fontFamily = Inter,
                         fontSize = 14.sp,
-                        color = Espresso950
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Espresso100)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                         .padding(12.dp)
                 )
             },
@@ -610,12 +615,12 @@ fun NavigationDrawerContent(
                         renameTargetChat = null
                     }
                 ) {
-                    Text("Save", color = Espresso900, fontWeight = FontWeight.Bold)
+                    Text("Save", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { renameTargetChat = null }) {
-                    Text("Cancel", color = Espresso400)
+                    Text("Cancel", color = MaterialTheme.colorScheme.outline)
                 }
             }
         )
@@ -642,7 +647,7 @@ private fun DrawerChatRow(
         onClick = onClick,
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isActive) SecondaryContainer.copy(alpha = 0.55f) else SurfaceLowest
+            containerColor = if (isActive) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerLowest
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier.fillMaxWidth()
@@ -656,7 +661,7 @@ private fun DrawerChatRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Chat,
                 contentDescription = null,
-                tint = if (isActive) OnSecondaryContainer else Espresso400,
+                tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(15.dp)
             )
 
@@ -665,7 +670,7 @@ private fun DrawerChatRow(
                 Icon(
                     imageVector = Icons.Rounded.PushPin,
                     contentDescription = "Pinned",
-                    tint = Espresso700,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(13.dp)
                 )
             }
@@ -677,7 +682,7 @@ private fun DrawerChatRow(
                 fontFamily = PlusJakartaSans,
                 fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = 13.sp,
-                color = if (isActive) Espresso950 else Espresso800,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -689,7 +694,7 @@ private fun DrawerChatRow(
                 text = if (isActive) "Active" else ChatViewModel.formatAgo(chat.updated),
                 fontFamily = Inter,
                 fontSize = 10.5.sp,
-                color = if (isActive) OnSecondaryContainer else Espresso400
+                color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
             )
 
             Box {
@@ -700,7 +705,7 @@ private fun DrawerChatRow(
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = "Chat options",
-                        tint = Espresso400,
+                        tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(15.dp)
                     )
                 }

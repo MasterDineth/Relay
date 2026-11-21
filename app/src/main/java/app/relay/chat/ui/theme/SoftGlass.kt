@@ -24,15 +24,18 @@ fun Modifier.softGlass(
     shape: Shape,
     tint: Color = SoftGlassTint.copy(alpha = 0.74f),
     fallbackColor: Color = SoftGlassTint.copy(alpha = 0.94f),
+    backgroundColor: Color = Color.Unspecified,
     blurRadius: Dp = 26.dp,
     noiseFactor: Float = 0.06f
 ): Modifier {
     val clipped = this.clip(shape)
+    val effectiveBg = if (backgroundColor != Color.Unspecified) backgroundColor else Espresso50
+    val isDark = (0.299f * effectiveBg.red + 0.587f * effectiveBg.green + 0.114f * effectiveBg.blue) < 0.5f
     val blurred = if (hazeState != null) {
         clipped.hazeEffect(
             state = hazeState,
             style = HazeStyle(
-                backgroundColor = Espresso50,
+                backgroundColor = effectiveBg,
                 tint = HazeTint(tint),
                 blurRadius = blurRadius,
                 noiseFactor = noiseFactor,
@@ -43,12 +46,20 @@ fun Modifier.softGlass(
         clipped.background(fallbackColor)
     }
 
+    val sheenTopAlpha = if (isDark) 0.08f else 0.36f
+    val sheenMidAlpha = if (isDark) 0.02f else 0.06f
+    val sheenBottom = if (backgroundColor != Color.Unspecified) {
+        backgroundColor.copy(alpha = 0.14f)
+    } else {
+        Espresso200.copy(alpha = 0.14f)
+    }
+
     return blurred.background(
         brush = Brush.verticalGradient(
             colors = listOf(
-                SoftGlassSheenTop.copy(alpha = 0.36f),
-                SoftGlassSheenTop.copy(alpha = 0.06f),
-                Espresso200.copy(alpha = 0.14f)
+                SoftGlassSheenTop.copy(alpha = sheenTopAlpha),
+                SoftGlassSheenTop.copy(alpha = sheenMidAlpha),
+                sheenBottom
             )
         )
     )

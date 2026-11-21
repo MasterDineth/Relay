@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
@@ -167,15 +168,26 @@ fun FloatingComposerDock(
         label = "ComposerCornerRadius"
     )
 
+    val isDarkBg = (0.299f * MaterialTheme.colorScheme.background.red + 0.587f * MaterialTheme.colorScheme.background.green + 0.114f * MaterialTheme.colorScheme.background.blue) < 0.5f
     val glassTint by animateColorAsState(
-        targetValue = if (isExpanded) {
-            SoftGlassElevatedTint.copy(alpha = 0.86f)
+        targetValue = if (isDarkBg) {
+            if (isExpanded) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.90f)
+            else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.80f)
         } else {
-            SoftGlassTint.copy(alpha = 0.76f)
+            if (isExpanded) SoftGlassElevatedTint.copy(alpha = 0.86f)
+            else SoftGlassTint.copy(alpha = 0.76f)
         },
         animationSpec = tween(durationMillis = 200),
         label = "ComposerGlassTint"
     )
+
+    val glassFallback = if (isDarkBg) {
+        if (isExpanded) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.98f)
+        else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)
+    } else {
+        if (isExpanded) SoftGlassElevatedTint.copy(alpha = 0.96f)
+        else SoftGlassTint.copy(alpha = 0.94f)
+    }
 
     val glassBlurRadius by animateDpAsState(
         targetValue = if (isExpanded) 30.dp else 26.dp,
@@ -199,7 +211,8 @@ fun FloatingComposerDock(
                 hazeState = hazeState,
                 shape = dockShape,
                 tint = glassTint,
-                fallbackColor = if (isExpanded) SoftGlassElevatedTint.copy(alpha = 0.96f) else SoftGlassTint.copy(alpha = 0.94f),
+                fallbackColor = glassFallback,
+                backgroundColor = MaterialTheme.colorScheme.background,
                 blurRadius = glassBlurRadius.coerceAtLeast(0.dp)
             ),
         shape = dockShape,
@@ -263,7 +276,7 @@ fun FloatingComposerDock(
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = if (isAttachmentSheetOpen) "Close attachment sheet" else "Add attachment or skill",
-                            tint = Espresso700,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -287,10 +300,10 @@ fun FloatingComposerDock(
                             fontFamily = Inter,
                             fontSize = 15.sp,
                             lineHeight = 22.sp,
-                            color = Espresso950
+                            color = MaterialTheme.colorScheme.onSurface
                         ),
                         maxLines = 6,
-                        cursorBrush = SolidColor(Espresso500),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         decorationBox = { innerTextField ->
                             Box(
                                 modifier = Modifier.fillMaxWidth(),
@@ -301,7 +314,7 @@ fun FloatingComposerDock(
                                         text = "Ask anything",
                                         fontFamily = Inter,
                                         fontSize = 15.sp,
-                                        color = Espresso400,
+                                        color = MaterialTheme.colorScheme.outline,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -545,7 +558,7 @@ private fun ConnectedSelectedSkillsGroup(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = OnSecondaryContainer,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier
                             .size(14.dp)
                             .graphicsLayer {
@@ -558,7 +571,7 @@ private fun ConnectedSelectedSkillsGroup(
                         fontFamily = PlusJakartaSans,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Espresso900,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -566,7 +579,7 @@ private fun ConnectedSelectedSkillsGroup(
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Remove $label skill",
-                        tint = Espresso700,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
                         modifier = Modifier.size(12.dp)
                     )
                 }
@@ -666,7 +679,7 @@ private fun CarouselImagePreviewCard(
     )
 
     Box(
-        modifier = modifier.background(Espresso100),
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
         contentAlignment = Alignment.Center
     ) {
         val bmp = thumbnail
@@ -681,7 +694,7 @@ private fun CarouselImagePreviewCard(
             Icon(
                 imageVector = Icons.Rounded.Image,
                 contentDescription = null,
-                tint = Espresso400,
+                tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(26.dp)
             )
         }
@@ -694,7 +707,7 @@ private fun CarouselImagePreviewCard(
                     .size(22.dp)
                     .graphicsLayer { alpha = removeAlpha }
                     .clip(CircleShape)
-                    .background(Espresso950.copy(alpha = 0.68f))
+                    .background(Color.Black.copy(alpha = 0.65f))
                     .clickable(enabled = showRemoveButton, onClick = onRemove),
                 contentAlignment = Alignment.Center
             ) {
@@ -726,7 +739,7 @@ private fun CarouselDocumentPreviewCard(
 
     Box(
         modifier = modifier
-            .background(Espresso100)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(10.dp)
     ) {
         Column(
@@ -761,14 +774,14 @@ private fun CarouselDocumentPreviewCard(
                             .size(22.dp)
                             .graphicsLayer { alpha = removeAlpha }
                             .clip(CircleShape)
-                            .background(Espresso200)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .clickable(enabled = showRemoveButton, onClick = onRemove),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Remove ${att.name}",
-                            tint = Espresso700,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -781,7 +794,7 @@ private fun CarouselDocumentPreviewCard(
                     fontFamily = PlusJakartaSans,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Espresso950,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -790,7 +803,7 @@ private fun CarouselDocumentPreviewCard(
                         text = subtitle,
                         fontFamily = Inter,
                         fontSize = 10.sp,
-                        color = Espresso500,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -811,7 +824,7 @@ private fun CompactDocumentAttachmentCard(
 
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Espresso100,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = 0.dp,
         modifier = modifier
             .height(50.dp)
@@ -847,7 +860,7 @@ private fun CompactDocumentAttachmentCard(
                     fontFamily = PlusJakartaSans,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Espresso950,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -856,7 +869,7 @@ private fun CompactDocumentAttachmentCard(
                         text = subtitle,
                         fontFamily = Inter,
                         fontSize = 10.5.sp,
-                        color = Espresso500,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -867,14 +880,14 @@ private fun CompactDocumentAttachmentCard(
                 modifier = Modifier
                     .size(22.dp)
                     .clip(CircleShape)
-                    .background(Espresso200.copy(alpha = 0.75f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Remove ${att.name}",
-                    tint = Espresso700,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(12.dp)
                 )
             }
@@ -1013,7 +1026,7 @@ private fun VoiceDictationButton(
             Icon(
                 imageVector = Icons.Rounded.Mic,
                 contentDescription = "Voice dictation",
-                tint = Espresso700,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -1021,7 +1034,7 @@ private fun VoiceDictationButton(
 }
 
 /**
- * Circular 38.dp Espresso900 Send button that morphs into crimson StatusStop during streaming.
+ * Circular 38.dp Send button that morphs into crimson StatusStop during streaming.
  */
 @Composable
 private fun SendStopButton(
@@ -1088,11 +1101,13 @@ private fun SendStopButton(
             }
         }
     } else {
+        val sendBtnColor = if (canSend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        val sendIconTint = MaterialTheme.colorScheme.onPrimary
         Surface(
             onClick = onSend,
             enabled = canSend,
             shape = CircleShape,
-            color = if (canSend) Espresso900 else Espresso900.copy(alpha = 0.35f),
+            color = sendBtnColor,
             shadowElevation = 0.dp,
             modifier = modifier.size(38.dp)
         ) {
@@ -1103,7 +1118,7 @@ private fun SendStopButton(
                 Icon(
                     imageVector = Icons.Rounded.ArrowUpward,
                     contentDescription = "Send message",
-                    tint = Color.White,
+                    tint = sendIconTint,
                     modifier = Modifier.size(17.dp)
                 )
             }

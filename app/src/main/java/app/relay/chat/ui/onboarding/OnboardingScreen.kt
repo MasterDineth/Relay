@@ -125,7 +125,7 @@ fun OnboardingScreen(
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
                 letterSpacing = (-0.02).em,
-                color = Espresso950,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
 
@@ -136,7 +136,7 @@ fun OnboardingScreen(
                 fontFamily = Inter,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
-                color = Espresso700,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
 
@@ -145,7 +145,7 @@ fun OnboardingScreen(
             // API Key Input Material 3 Card (borderless)
             Card(
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -165,7 +165,7 @@ fun OnboardingScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
                             letterSpacing = 0.08.em,
-                            color = Espresso400
+                            color = MaterialTheme.colorScheme.outline
                         )
 
                         // Paste from Clipboard Tonal Pill (borderless)
@@ -179,7 +179,7 @@ fun OnboardingScreen(
                                 }
                             },
                             shape = CircleShape,
-                            color = Espresso100,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                             border = null
                         ) {
                             Row(
@@ -190,7 +190,7 @@ fun OnboardingScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.ContentPaste,
                                     contentDescription = "Paste",
-                                    tint = Espresso800,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
@@ -198,7 +198,7 @@ fun OnboardingScreen(
                                     fontFamily = PlusJakartaSans,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 11.sp,
-                                    color = Espresso800
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -215,15 +215,15 @@ fun OnboardingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Espresso100)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         textStyle = TextStyle(
                             fontFamily = JetBrainsMono,
                             fontSize = 13.5.sp,
-                            color = Espresso950
+                            color = MaterialTheme.colorScheme.onSurface
                         ),
                         singleLine = true,
-                        cursorBrush = SolidColor(Espresso500),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         decorationBox = { innerTextField ->
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 if (keyInput.isEmpty()) {
@@ -231,7 +231,7 @@ fun OnboardingScreen(
                                         text = "sk-or-v1-...",
                                         fontFamily = JetBrainsMono,
                                         fontSize = 13.5.sp,
-                                        color = Espresso400
+                                        color = MaterialTheme.colorScheme.outline
                                     )
                                 }
                                 innerTextField()
@@ -259,7 +259,7 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Continue Button (Espresso900 full-width pill)
+            // Continue Button (dynamic primary full-width pill)
             Surface(
                 onClick = {
                     if (isChecking) return@Surface
@@ -299,7 +299,7 @@ fun OnboardingScreen(
                     }
                 },
                 shape = CircleShape,
-                color = Espresso900,
+                color = MaterialTheme.colorScheme.primary,
                 shadowElevation = 1.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -312,7 +312,7 @@ fun OnboardingScreen(
                 ) {
                     if (isChecking) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(16.dp)
                         )
@@ -322,7 +322,7 @@ fun OnboardingScreen(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     } else {
                         Text(
@@ -330,7 +330,7 @@ fun OnboardingScreen(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -361,12 +361,12 @@ fun OnboardingScreen(
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
-                    color = Espresso700
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                     contentDescription = null,
-                    tint = Espresso500,
+                    tint = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(14.dp)
                 )
             }

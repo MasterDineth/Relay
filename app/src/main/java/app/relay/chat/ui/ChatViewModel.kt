@@ -250,7 +250,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application),
     private var draftMode: String = Chat.AUTO
     private var draftModel: String = ""
 
+    private val _themeMode = MutableStateFlow(app.prefs.themeMode())
+    val themeMode: StateFlow<String> = _themeMode.asStateFlow()
+
+    private val _accentId = MutableStateFlow(app.prefs.accent())
+    val accentId: StateFlow<String> = _accentId.asStateFlow()
+
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key == "theme") {
+            _themeMode.value = app.prefs.themeMode()
+        }
+        if (key == null || key == "accent") {
+            _accentId.value = app.prefs.accent()
+        }
         if (key == null || key == "bias" || key == "self_escalation" || key == "allow_paid" || key == "auto_route" || key == "manual_model" || key == "blocked" || key == "favorites" || key == "user_name" || key == "user_email") {
             updateChatUiState()
             updateModelSheetUiState()

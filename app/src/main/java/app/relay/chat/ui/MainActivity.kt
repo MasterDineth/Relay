@@ -113,22 +113,8 @@ fun RelayAppRoot(
 ) {
     val context = LocalContext.current
     val app = remember { RelayApp.get(context) }
-    var themeModePref by remember { mutableStateOf(app.prefs.themeMode()) }
-    var accentPref by remember { mutableStateOf(app.prefs.accent()) }
-
-    DisposableEffect(app.prefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "theme") {
-                themeModePref = app.prefs.themeMode()
-            } else if (key == "accent") {
-                accentPref = app.prefs.accent()
-            }
-        }
-        app.prefs.raw().registerOnSharedPreferenceChangeListener(listener)
-        onDispose {
-            app.prefs.raw().unregisterOnSharedPreferenceChangeListener(listener)
-        }
-    }
+    val themeModePref by viewModel.themeMode.collectAsStateWithLifecycle()
+    val accentPref by viewModel.accentId.collectAsStateWithLifecycle()
 
     val isDarkTheme = when (themeModePref) {
         Prefs.THEME_DARK -> true

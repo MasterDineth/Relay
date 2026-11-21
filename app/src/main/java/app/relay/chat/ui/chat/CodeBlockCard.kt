@@ -33,6 +33,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -185,6 +186,6 @@ fun StreamingCaret(
             .padding(start = 2.dp, bottom = 2.dp)
             .graphicsLayer { this.alpha = alpha }
             .clip(RoundedCornerShape(2.dp))
-            .background(Espresso500)
+            .background(MaterialTheme.colorScheme.primary)
     )
 }

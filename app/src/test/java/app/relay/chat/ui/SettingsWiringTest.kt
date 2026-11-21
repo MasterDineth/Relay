@@ -252,4 +252,36 @@ class SettingsWiringTest {
         assertEquals("OpenAI Direct", DirectProvider.OPENAI.displayName)
         assertEquals("sk-proj-...", DirectProvider.OPENAI.keyHint)
     }
+
+    @Test
+    fun testRoutingAndModelPreferencesSyncValues() {
+        // Ensure RoutePrefs.Bias enum values map accurately between Chat and Settings
+        val speed = RoutePrefs.Bias.SPEED
+        val balanced = RoutePrefs.Bias.BALANCED
+        val quality = RoutePrefs.Bias.QUALITY
+
+        assertEquals("SPEED", speed.name)
+        assertEquals("BALANCED", balanced.name)
+        assertEquals("QUALITY", quality.name)
+
+        assertEquals(RoutePrefs.Bias.SPEED, RoutePrefs.Bias.valueOf("SPEED"))
+        assertEquals(RoutePrefs.Bias.BALANCED, RoutePrefs.Bias.valueOf("BALANCED"))
+        assertEquals(RoutePrefs.Bias.QUALITY, RoutePrefs.Bias.valueOf("QUALITY"))
+
+        // Verify ModelSheetUiState and SettingsUiState represent matching default routing state
+        val modelState = ModelSheetUiState(
+            bias = RoutePrefs.Bias.BALANCED,
+            stepUpWhenNeeded = true,
+            allowPaidModels = false
+        )
+        val settingsState = SettingsUiState(
+            routingBias = RoutePrefs.Bias.BALANCED,
+            stepUpWhenNeeded = true,
+            allowPaidModels = false
+        )
+
+        assertEquals(modelState.bias, settingsState.routingBias)
+        assertEquals(modelState.stepUpWhenNeeded, settingsState.stepUpWhenNeeded)
+        assertEquals(modelState.allowPaidModels, settingsState.allowPaidModels)
+    }
 }

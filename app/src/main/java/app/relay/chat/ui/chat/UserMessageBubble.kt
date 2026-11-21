@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,12 +85,12 @@ fun UserMessageBubble(
             if (message.content.isNotEmpty()) {
                 Surface(
                     shape = UserBubbleShape,
-                    color = Espresso900,
+                    color = MaterialTheme.colorScheme.primary,
                     shadowElevation = 1.dp
                 ) {
                     Text(
                         text = message.content,
-                        color = Espresso50,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         fontFamily = Inter,
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
@@ -105,7 +106,7 @@ fun UserMessageBubble(
                     text = formattedTime,
                     fontFamily = JetBrainsMono,
                     fontSize = 11.sp,
-                    color = Espresso400,
+                    color = MaterialTheme.colorScheme.outline,
                     textAlign = TextAlign.End,
                     modifier = Modifier.padding(end = 6.dp, top = 4.dp)
                 )
@@ -128,7 +129,7 @@ private fun UserAttachmentsRow(
         for (att in attachments) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Espresso900.copy(alpha = 0.85f)
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -137,7 +138,7 @@ private fun UserAttachmentsRow(
                     Icon(
                         imageVector = if (att.isImage) Icons.Rounded.Image else Icons.Rounded.AttachFile,
                         contentDescription = null,
-                        tint = Espresso50,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -145,7 +146,7 @@ private fun UserAttachmentsRow(
                         text = att.name,
                         fontFamily = PlusJakartaSans,
                         fontSize = 12.sp,
-                        color = Espresso50,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

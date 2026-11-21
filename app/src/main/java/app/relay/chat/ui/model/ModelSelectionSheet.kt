@@ -38,6 +38,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
@@ -106,11 +107,11 @@ fun ModelSelectionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Espresso50,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = {
             Surface(
                 modifier = Modifier.padding(vertical = 10.dp),
-                color = Espresso200,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = CircleShape
             ) {
                 Box(modifier = Modifier.size(width = 38.dp, height = 4.dp))
@@ -142,19 +143,19 @@ fun ModelSelectionSheet(
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = Espresso950
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Surface(
                         onClick = onRefreshCatalog,
                         shape = CircleShape,
-                        color = Espresso100,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.size(32.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = "Refresh models",
-                                tint = Espresso600,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -165,7 +166,7 @@ fun ModelSelectionSheet(
                 Surface(
                     onClick = onDismissRequest,
                     shape = CircleShape,
-                    color = Espresso100,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     border = null,
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -176,7 +177,7 @@ fun ModelSelectionSheet(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close",
-                            tint = Espresso900,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -204,7 +205,7 @@ fun ModelSelectionSheet(
                 innerCorner = 6.dp,
                 pressedCorner = 14.dp,
                 showCheckOnSelected = true,
-                unselectedContainerColor = SurfaceLowest,
+                unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
@@ -283,7 +284,7 @@ private fun AutoRoutingPanel(
             fontFamily = Inter,
             fontSize = 13.5.sp,
             lineHeight = 20.sp,
-            color = Espresso700
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -293,7 +294,7 @@ private fun AutoRoutingPanel(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 letterSpacing = 0.08.em,
-                color = Espresso500,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp)
             )
 
@@ -324,7 +325,7 @@ private fun AutoRoutingPanel(
                 innerCorner = 6.dp,
                 pressedCorner = 14.dp,
                 showCheckOnSelected = true,
-                unselectedContainerColor = SurfaceLowest
+                unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
             )
         }
 
@@ -352,11 +353,11 @@ private fun AutoRoutingPanel(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Full-width Espresso900 Apply Auto Routing stadium button
+        // Full-width Apply Auto Routing stadium button
         Surface(
             onClick = onApplyAutoRouting,
             shape = CircleShape,
-            color = Espresso900,
+            color = MaterialTheme.colorScheme.primary,
             shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -371,7 +372,7 @@ private fun AutoRoutingPanel(
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
@@ -389,7 +390,7 @@ private fun SettingSwitchCard(
 ) {
     Card(
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -408,7 +409,7 @@ private fun SettingSwitchCard(
                     fontFamily = PlusJakartaSans,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    color = Espresso950
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -416,7 +417,7 @@ private fun SettingSwitchCard(
                     fontFamily = Inter,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Espresso700
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -426,10 +427,10 @@ private fun SettingSwitchCard(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = SurfaceLowest,
-                    checkedTrackColor = Espresso900,
-                    uncheckedThumbColor = SurfaceLowest,
-                    uncheckedTrackColor = Espresso100,
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainer,
                     uncheckedBorderColor = Color.Transparent
                 )
             )
@@ -458,10 +459,10 @@ private fun ManualModelsPanel(
             .fillMaxWidth()
             .padding(bottom = 16.dp)
     ) {
-        // Search bar: 42.dp borderless stadium Espresso100
+        // Search bar: 42.dp borderless stadium surfaceContainer
         Surface(
             shape = CircleShape,
-            color = Espresso100,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(42.dp)
@@ -475,7 +476,7 @@ private fun ManualModelsPanel(
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = null,
-                    tint = Espresso400,
+                    tint = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(16.dp)
                 )
 
@@ -488,10 +489,10 @@ private fun ManualModelsPanel(
                     textStyle = TextStyle(
                         fontFamily = Inter,
                         fontSize = 13.5.sp,
-                        color = Espresso950
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
                     singleLine = true,
-                    cursorBrush = SolidColor(Espresso500),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     decorationBox = { innerTextField ->
                         Box(modifier = Modifier.fillMaxWidth()) {
                             if (searchQuery.isEmpty()) {
@@ -499,7 +500,7 @@ private fun ManualModelsPanel(
                                     text = "Search models...",
                                     fontFamily = Inter,
                                     fontSize = 13.5.sp,
-                                    color = Espresso400
+                                    color = MaterialTheme.colorScheme.outline
                                 )
                             }
                             innerTextField()
@@ -515,7 +516,7 @@ private fun ManualModelsPanel(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Clear search",
-                            tint = Espresso500,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -561,7 +562,7 @@ private fun ManualModelsPanel(
             innerCorner = 6.dp,
             pressedCorner = 12.dp,
             fontSize = 11.5.sp,
-            unselectedContainerColor = SurfaceLowest
+            unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         )
 
         if (catalogStatus.isNotEmpty()) {
@@ -569,7 +570,7 @@ private fun ManualModelsPanel(
                 text = catalogStatus,
                 fontFamily = JetBrainsMono,
                 fontSize = 11.sp,
-                color = Espresso400,
+                color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
             )
         } else {
@@ -580,7 +581,7 @@ private fun ManualModelsPanel(
         if (modelItems.isEmpty()) {
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -594,7 +595,7 @@ private fun ManualModelsPanel(
                         text = "No models match your search or filter",
                         fontFamily = Inter,
                         fontSize = 13.sp,
-                        color = Espresso400,
+                        color = MaterialTheme.colorScheme.outline,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -643,7 +644,7 @@ private fun ModelCardItem(
         onClick = onSelect,
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (item.isSelected) SecondaryContainer.copy(alpha = 0.55f) else SurfaceLowest
+            containerColor = if (item.isSelected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerLowest
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier.fillMaxWidth()
@@ -665,7 +666,7 @@ private fun ModelCardItem(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(if (item.primaryBadge == "Free") StatusOnline else Espresso500)
+                            .background(if (item.primaryBadge == "Free") StatusOnline else MaterialTheme.colorScheme.outline)
                     )
 
                     Text(
@@ -673,7 +674,7 @@ private fun ModelCardItem(
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = Espresso950,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -709,7 +710,7 @@ private fun ModelCardItem(
                     text = desc,
                     fontFamily = Inter,
                     fontSize = 11.sp,
-                    color = Espresso500,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -724,7 +725,7 @@ private fun ModelCardItem(
                 Icon(
                     imageVector = if (item.isStarred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                     contentDescription = if (item.isStarred) "Unstar model" else "Star model",
-                    tint = if (item.isStarred) Color(0xFFD97706) else Espresso300,
+                    tint = if (item.isStarred) Color(0xFFD97706) else MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(17.dp)
                 )
             }

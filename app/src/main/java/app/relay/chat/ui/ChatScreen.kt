@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -247,7 +248,7 @@ fun ChatScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Espresso50)
+            .background(MaterialTheme.colorScheme.background)
             .nestedScroll(nestedScrollConnection)
     ) {
         // Layer 1 (Back): Haze blur source containing the warm canvas + Timeline or Empty State
@@ -255,7 +256,7 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .hazeSource(state = hazeState)
-                .background(Espresso50)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             if (chatState.isEmptyHome) {
                 HomeEmptyState(
@@ -316,6 +317,9 @@ fun ChatScreen(
                     exit = fadeOut() + scaleOut(),
                     modifier = Modifier.padding(end = 20.dp, bottom = 12.dp)
                 ) {
+                    val isDarkBg = (0.299f * MaterialTheme.colorScheme.background.red + 0.587f * MaterialTheme.colorScheme.background.green + 0.114f * MaterialTheme.colorScheme.background.blue) < 0.5f
+                    val scrollGlassTint = if (isDarkBg) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.82f) else SoftGlassTint.copy(alpha = 0.76f)
+                    val scrollGlassFallback = if (isDarkBg) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f) else SoftGlassTint.copy(alpha = 0.94f)
                     Surface(
                         onClick = {
                             isComposerVisible = true
@@ -334,7 +338,9 @@ fun ChatScreen(
                             .softGlass(
                                 hazeState = hazeState,
                                 shape = CircleShape,
-                                tint = SoftGlassTint.copy(alpha = 0.76f),
+                                tint = scrollGlassTint,
+                                fallbackColor = scrollGlassFallback,
+                                backgroundColor = MaterialTheme.colorScheme.background,
                                 blurRadius = 26.dp
                             )
                     ) {
@@ -345,7 +351,7 @@ fun ChatScreen(
                             Icon(
                                 imageVector = Icons.Rounded.KeyboardArrowDown,
                                 contentDescription = "Scroll to bottom",
-                                tint = Espresso800,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
                         }

@@ -20,6 +20,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,7 +88,7 @@ fun FileArtifactCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceLowest),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -142,7 +143,7 @@ fun FileArtifactCard(
                         fontFamily = PlusJakartaSans,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
-                        color = Espresso950,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -153,7 +154,7 @@ fun FileArtifactCard(
                         if (!isClosed) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(10.dp),
-                                color = Espresso500,
+                                color = MaterialTheme.colorScheme.outline,
                                 strokeWidth = 1.5.dp
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -162,7 +163,7 @@ fun FileArtifactCard(
                             text = subtitle,
                             fontFamily = Inter,
                             fontSize = 12.sp,
-                            color = Espresso500,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -182,7 +183,7 @@ fun FileArtifactCard(
                 Surface(
                     onClick = onDownload,
                     shape = CircleShape,
-                    color = Espresso100,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier
                         .weight(1f)
                         .height(36.dp)
@@ -195,7 +196,7 @@ fun FileArtifactCard(
                         Icon(
                             imageVector = Icons.Rounded.ArrowDownward,
                             contentDescription = "Download",
-                            tint = Espresso900,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -204,7 +205,7 @@ fun FileArtifactCard(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = Espresso900
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -213,7 +214,7 @@ fun FileArtifactCard(
                 Surface(
                     onClick = onPreview,
                     shape = CircleShape,
-                    color = Espresso900,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .weight(1f)
                         .height(36.dp)
@@ -227,7 +228,7 @@ fun FileArtifactCard(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }

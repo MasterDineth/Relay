@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,10 +110,11 @@ fun ThoughtProcessCard(
         label = "BeadPingAlpha"
     )
 
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val cardBg = if (isActive) {
-        Color(0xFFFEF3C7).copy(alpha = 0.55f)
+        if (isDark) Color(0xFF78350F).copy(alpha = 0.25f) else Color(0xFFFEF3C7).copy(alpha = 0.55f)
     } else {
-        SurfaceLowest
+        MaterialTheme.colorScheme.surfaceContainerLowest
     }
 
     Card(
@@ -168,14 +171,14 @@ fun ThoughtProcessCard(
                             fontFamily = PlusJakartaSans,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = if (isActive) Color(0xFF78350F) else Espresso700
+                            color = if (isActive) (if (isDark) Color(0xFFFDE68A) else Color(0xFF78350F)) else MaterialTheme.colorScheme.onSurface
                         )
 
                         // Token count badge
                         if (tokenCount > 0 || isActive) {
                             Surface(
                                 shape = CircleShape,
-                                color = if (isActive) Color(0xFFFEF3C7) else Espresso100
+                                color = if (isActive) (if (isDark) Color(0xFF78350F).copy(alpha = 0.5f) else Color(0xFFFEF3C7)) else MaterialTheme.colorScheme.surfaceContainer
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -209,7 +212,7 @@ fun ThoughtProcessCard(
                                         fontFamily = JetBrainsMono,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = if (isActive) Color(0xFF78350F) else Espresso600
+                                        color = if (isActive) (if (isDark) Color(0xFFFDE68A) else Color(0xFF78350F)) else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -225,13 +228,13 @@ fun ThoughtProcessCard(
                                 text = "${tokensPerSec.toInt()} t/s",
                                 fontFamily = JetBrainsMono,
                                 fontSize = 10.sp,
-                                color = if (isActive) Color(0xFF92400E) else Espresso400
+                                color = if (isActive) (if (isDark) Color(0xFFFCD34D) else Color(0xFF92400E)) else MaterialTheme.colorScheme.outline
                             )
                         }
                         Icon(
                             imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                             contentDescription = if (isExpanded) "Collapse thought" else "Expand thought",
-                            tint = if (isActive) Color(0xFF92400E) else Espresso400,
+                            tint = if (isActive) (if (isDark) Color(0xFFFCD34D) else Color(0xFF92400E)) else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -249,7 +252,13 @@ fun ThoughtProcessCard(
                         .fillMaxWidth()
                         .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (isActive) Color(0xFFFFFBEB).copy(alpha = 0.75f) else Espresso100.copy(alpha = 0.55f))
+                        .background(
+                            if (isActive) {
+                                if (isDark) Color(0xFF451A03).copy(alpha = 0.5f) else Color(0xFFFFFBEB).copy(alpha = 0.75f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
+                            }
+                        )
                 ) {
                     Column(
                         modifier = Modifier
@@ -261,7 +270,7 @@ fun ThoughtProcessCard(
                             fontFamily = JetBrainsMono,
                             fontSize = 12.sp,
                             lineHeight = 18.sp,
-                            color = Espresso600
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         val durationSeconds = if (durationMs > 0L) {
@@ -279,7 +288,7 @@ fun ThoughtProcessCard(
                                         text = "Duration: ${durationSeconds}s",
                                         fontFamily = JetBrainsMono,
                                         fontSize = 10.sp,
-                                        color = Espresso400
+                                        color = MaterialTheme.colorScheme.outline
                                     )
                                 }
                                 if (durationSeconds != null && tokensPerSec > 0.0) {
@@ -287,7 +296,7 @@ fun ThoughtProcessCard(
                                         text = "•",
                                         fontFamily = JetBrainsMono,
                                         fontSize = 10.sp,
-                                        color = Espresso400
+                                        color = MaterialTheme.colorScheme.outline
                                     )
                                 }
                                 if (tokensPerSec > 0.0) {
@@ -295,7 +304,7 @@ fun ThoughtProcessCard(
                                         text = "Speed: ${tokensPerSec.toInt()} t/s",
                                         fontFamily = JetBrainsMono,
                                         fontSize = 10.sp,
-                                        color = Espresso400
+                                        color = MaterialTheme.colorScheme.outline
                                     )
                                 }
                             }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -219,7 +220,7 @@ fun MessageTimeline(
                     }
                 },
                 shape = CircleShape,
-                color = Espresso100.copy(alpha = 0.85f),
+                color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f),
                 border = null,
                 shadowElevation = 0.dp,
                 modifier = Modifier.size(40.dp)
@@ -231,7 +232,7 @@ fun MessageTimeline(
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Scroll to bottom",
-                        tint = Espresso800,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
                 }
